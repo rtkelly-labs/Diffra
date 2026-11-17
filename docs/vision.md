@@ -56,7 +56,8 @@ build, so it counts as `fail` and fails the step under either setting.
 
 Diffra is to read the formats tools already write: test results, coverage, lint findings, sizes,
 tables such as benchmark results and OpenMetrics, with declared columns, and flame graphs as
-collapsed stacks. Readers that need a large library, such as Parquet, ship as separate packages
+collapsed stacks. It is also to count lines of code itself, per area, by rules that emulate the
+majority of scc, tokei and cloc, so that no CI job needs those tools. Readers that need a large library, such as Parquet, ship as separate packages
 outside the core. [Dataset types and converters](datasets.md) specifies each type and the
 converters that fill it. History is to be stored in a branch of the repository by default, one
 record per commit, and the adopter can choose another store. On GitHub, provider work starts as
@@ -98,7 +99,10 @@ reporting every disagreement in values or statuses, naming each job involved, an
 planned datasets no job collected. Nothing yet carries the jobs' files to a collecting job or
 writes the merged entries to history. Two dataset types have built-in converters: `diffra/size@1` (`files`, with which `record` reads the files a dataset's `from` names and records each file's length and the total), and `diffra/arch-graph@1` (`jgf-arch`, `scip`, `depcruise` and `go-list`, which normalize module dependency graphs into a JGF v2.1 + SCIP profile with deterministic Tarjan SCC cycles, layer crossings and instability metrics). `diffra arch` (`convert`, `view`, `diff`) converts those formats, renders current system state, and diffs project shape across commits in static-safe HTML (system state + diff overlay SVG), SVG, Markdown, PR Comment, Agent Markdown and verified Delta v1.
 No converter exists yet for test results, coverage, lint findings, tables or flame graphs, so `record` cannot yet read the files `from` names
-for those types. The names Evidence, Delta and Assessment come from the earlier design; the
+for those types. A line counter is proposed ([0010](adr/0010-line-counts.md)): its
+conformance corpus and the frozen counts of scc, tokei and cloc on it exist, with the harness that
+records them, but the counter itself does not. The names Evidence, Delta and Assessment come from
+the earlier design; the
 glossary gives the words that replace them. The [sample
 workflow](../examples/sample-project/workflow/) contains inputs and checked-in outputs, the
 [protocol](protocol.md) describes the current document shapes, and the [CLI reference](cli.md)

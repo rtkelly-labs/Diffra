@@ -14,13 +14,12 @@ differential testing. The [repository README](../README.md) has a runnable local
 | [Trust and identity](trust-and-identity.md) | The hash rules and baseline roles the current code implements, and the removed promotion design |
 | [Publication](publication.md) | The route into `docs.ryankelly.dev` and its build dependencies |
 | [Artifact delivery and CI](artifact-delivery-and-ci.md) | Private and large artifact retrieval, local hosting, CLI packages, and release flow |
-| [Parquet.SourceGenerator adopter](adopters/parquet-source-generator.md) | An earlier integration plan; the repository is now second in the rollout |
+
 | [Glossary](glossary.md) | The words Diffra's documents, settings and output use |
 | [Decision records](adr/) | The design Diffra is moving to, and how far the code is from it |
 
-The [plan](../PLAN.md) gives the order of work. The original
-[handover vision](../VISION.md) preserves the first project brief. The pages in
-this directory describe the repository as it stands and the work still planned.
+The pages in this directory describe the repository as it stands, and say where
+something is not built yet.
 
 ## Feature status
 
@@ -55,7 +54,7 @@ built.
 | Earlier project file, typed metrics and collection root | Project file superseded by the root file; collection root kept, with no replacement yet | `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json`, `examples/project-file/` | [0002](adr/0002-project-file-and-datasets.md) |
 | `baseline verify`, `baseline update`, promotion commands | Not planned: approval and promotion are not part of the open tool | | [0005](adr/0005-surface-do-not-enforce.md) |
 | Cross-version migrations | Not planned during alpha: unreadable records are skipped and counted | | [0004](adr/0004-records-integrity-and-storage.md) |
-| Parquet.SourceGenerator integration | Planned | | [adopter plan](adopters/parquet-source-generator.md) |
+| Parquet.SourceGenerator integration | Planned | | |
 | Event and OpenTelemetry output | Planned as opt-in JSON-lines files; CloudEvents already carry `traceparent` | | [0008](adr/0008-optional-events-and-telemetry.md) |
 
 Source paths are under `src/Protocol/` unless shown otherwise.

@@ -15,7 +15,7 @@ formats, schemas and comparison rules are the means, not the product.
 This page is kept true: it changes in the same pull request as any change to scope, behaviour or
 a decision, so it describes what Diffra is now rather than what it was once planned to be. The
 words used here are defined in the [glossary](glossary.md). The [decision records](adr/) set out
-the design, and the [plan](../PLAN.md) gives the order of work.
+the design.
 
 ## Surface, do not enforce
 
@@ -77,8 +77,7 @@ them.
 ## Who it is for first
 
 Diffra is first for its owner's own repositories, adopted one at a time so that each one tests a
-different language and set of signals. The [plan](../PLAN.md) names the repositories, their
-order, and the conditions that pause the rollout. After that, one installation in a repository
+different language and set of signals. After that, one installation in a repository
 the owner does not own tests whether the setup works for someone else.
 
 ## What exists today
@@ -106,5 +105,4 @@ workflow](../examples/sample-project/workflow/) contains inputs and checked-in o
 the commands. The [feature status](README.md#feature-status) table shows what is a command, what
 is a library API only, and what is planned.
 
-The root [VISION.md](../VISION.md) is the original design handover. It describes an earlier
-design built around a trusted baseline and approval, and is kept as history.
+

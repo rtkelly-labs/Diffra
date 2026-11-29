@@ -149,7 +149,7 @@ column name. Text over `maxTextLength` is cut and ends with `…`.
 ### Datasets split across jobs
 
 The merge rules compare an entry's whole `data` for one project, dataset and dimensions
-([Recording a run](record.md#merging-the-jobs-entries-proposed)). Two jobs that each hold part of
+([Recording a run](merge-and-collect.md#merging-the-jobs-entries-proposed)). Two jobs that each hold part of
 one dataset, such as sharded tests or several benchmark jobs, therefore conflict unless they
 differ in a dimension. Until a merge by key is decided, an adopter who splits a dataset across
 jobs stratifies it by an observed dimension such as `shard`. A merge that takes the union of keys

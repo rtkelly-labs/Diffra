@@ -5,7 +5,7 @@ namespace Diffra.Protocol.Tests;
 /// <summary>
 /// Checks record entries: the validator accepts every example in <c>examples/record/</c> and rejects
 /// every file in <c>examples/record/invalid/</c>, the entries file appends and reads whole lines,
-/// and the merge follows the proposed rules in <c>docs/record.md</c>.
+/// and the merge follows the proposed rules in <c>docs/merge-and-collect.md</c>.
 /// </summary>
 public static class RecordEntryTests
 {

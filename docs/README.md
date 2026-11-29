@@ -8,7 +8,8 @@ differential testing. The [repository README](../README.md) has a runnable local
 | --- | --- |
 | [Diffra in testing terms](testing-concepts.md) | The oracle problem, the techniques Diffra builds on, and what it adds |
 | [CLI reference](cli.md) | Every command and option, the metrics payload, the rules file, and exit codes |
-| [Recording a run](record.md) | The `diffra record` command, the entries file each job writes, and how the collecting job merges them |
+| [Recording a run](record.md) | The `diffra record` command and the entries file each job writes |
+| [Merging and collecting a run](merge-and-collect.md) | How the collecting job merges the jobs' entries, and the collecting step |
 | [Dataset types and converters](datasets.md) | What each standard dataset type holds, the converters that fill it, how it is compared and tested |
 | [Protocol v1](protocol.md) | Document shapes, result states, and CLI flow |
 | [Trust and identity](trust-and-identity.md) | The hash rules and baseline roles the current code implements, and the removed promotion design |
@@ -50,7 +51,7 @@ built.
 | Graph data model and validation, to be reworked for the CI job graph | Library, in the separate `Diffra.Graph` project | `src/Graph/` | [0009](adr/0009-dependencies-and-extensions.md) |
 | External command producers | Library | `ExternalCommandAdapter.cs`, `EvidenceDocumentBuilder.cs` | |
 | Root file: settings, datasets, named rule sets and projects | Schema, examples and a loader that checks cross-references; `diffra record` and `diffra merge` call the loader | `schemas/root-file-v1.schema.json`, `examples/root-file/`, `src/RootFile/` | [0002](adr/0002-project-file-and-datasets.md) |
-| `diffra record` and its entries file | CLI for `--value`, `--skipped` and `--failed`, and for reading files with the `files` converter of `diffra/size@1`; no other converter, so `from` cannot be read for other types yet. Library code that validates entries, writes and reads entries files, and merges them; `diffra merge` for a collecting job, with no partial-record format or transport yet | [`docs/record.md`](record.md), `schemas/record-entry-v1.schema.json`, `examples/record/`, `RecordCommand.cs`, `MergeCommand.cs`, `Recording.cs` | [0002](adr/0002-project-file-and-datasets.md) |
+| `diffra record` and its entries file | CLI for `--value`, `--skipped` and `--failed`, and for reading files with the `files` converter of `diffra/size@1`; no other converter, so `from` cannot be read for other types yet. Library code that validates entries, writes and reads entries files, and merges them; `diffra merge` for a collecting job, with no partial-record format or transport yet | [`docs/record.md`](record.md), [`docs/merge-and-collect.md`](merge-and-collect.md), `schemas/record-entry-v1.schema.json`, `examples/record/`, `RecordCommand.cs`, `MergeCommand.cs`, `Recording.cs` | [0002](adr/0002-project-file-and-datasets.md) |
 | Standard dataset types and built-in converters | The `files` converter for `diffra/size@1` is built, in `src/Converters/`; the other types and converters are planned, and the schema still lists the earlier types | [`docs/datasets.md`](datasets.md), `src/Converters/` | [0002](adr/0002-project-file-and-datasets.md) |
 | Earlier project file, typed metrics and collection root | Project file superseded by the root file; collection root kept, with no replacement yet | `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json`, `examples/project-file/` | [0002](adr/0002-project-file-and-datasets.md) |
 | `baseline verify`, `baseline update`, promotion commands | Not planned: approval and promotion are not part of the open tool | | [0005](adr/0005-surface-do-not-enforce.md) |

@@ -63,7 +63,7 @@ What the merge finds fails the command only when the adopter opts in with `--fai
 `DIFFRA_FAIL_ON`: a required dataset recorded as failed exits 3 under `fail` or `warn`, and
 one that was not collected exits 3 under `warn`, after the output is written. It exits 1 when it
 cannot read the entries folders or write its output, and 2 when there is no usable commit, root
-file, run folder, entries folder or output path, or an option is wrong. [Recording a run](record.md#the-collecting-step) gives the
+file, run folder, entries folder or output path, or an option is wrong. [Merging and collecting a run](merge-and-collect.md#the-collecting-step) gives the
 rules, the limits and the `--json` shape.
 
 ## `collect`

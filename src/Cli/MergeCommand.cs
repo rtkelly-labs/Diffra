@@ -11,7 +11,7 @@ namespace Diffra.Cli;
 
 /// <summary>
 /// <c>diffra merge</c>: the collecting job's step. It reads the entries file of every job, merges
-/// them by the rules in docs/record.md, writes the merged entries and reports what the merge found.
+/// them by the rules in docs/merge-and-collect.md, writes the merged entries and reports what the merge found.
 /// What it finds is reported. It fails the step, with exit code 3, only when the adopter sets
 /// <c>fail-on</c> and a finding counts towards it; otherwise it exits non-zero only when it has no
 /// usable commit, root file, folder or output path, or cannot write its output.

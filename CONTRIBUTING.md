@@ -1,8 +1,7 @@
 # Contributing to Diffra
 
-Diffra's order of work is in `PLAN.md`. Before implementing a step, read it together with the
-matching [decision record](docs/adr/) and the [glossary](docs/glossary.md). The root `VISION.md`
-is the original design handover and no longer describes the design.
+Before implementing a change, read the matching [decision record](docs/adr/) and the
+[glossary](docs/glossary.md). [docs/vision.md](docs/vision.md) says what Diffra is now.
 
 ---
 

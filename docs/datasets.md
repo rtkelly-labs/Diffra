@@ -654,7 +654,7 @@ empty frames, repeated stacks, counts that are not whole numbers (rejected), and
 Proposed beyond the decisions: the type names `diffra/ci-timing@1` and `diffra/files@1`, the
 converter names `openmetrics`, `parquet`, `ci-run` and `collapsed`, none of which the root file
 schema's `from` names list yet, and Parquet filling `diffra/table@1`. Each converter is
-also benchmarked in this repository on real input (see the [plan](../PLAN.md), step 6).
+also benchmarked in this repository on real input.
 
 ## Not yet decided
 

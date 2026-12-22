@@ -188,7 +188,7 @@ public static partial class RecordEntries
             root.GetProperty("dataset").GetString()!,
             root.GetProperty("commit").GetString()!,
             job.GetProperty("name").GetString()!,
-            (int)job.GetProperty("attempt").GetDecimal(),
+            TryReadAttempt(job.GetProperty("attempt"), out var attempt) ? attempt : 0,
             dimensions,
             root.TryGetProperty("key", out var key) ? key.GetString() : null,
             ParseStatus(root.GetProperty("status").GetString()!),
@@ -496,14 +496,27 @@ public static partial class RecordEntries
         {
             problems.Add("'job.attempt' is required.");
         }
-        else if (attempt.ValueKind != JsonValueKind.Number
-            || !attempt.TryGetDecimal(out var number)
-            || number < 1
-            || number > int.MaxValue
-            || number != decimal.Truncate(number))
+        else if (!TryReadAttempt(attempt, out _))
         {
             problems.Add("'job.attempt' must be a whole number from 1 to 2147483647.");
         }
+    }
+
+    /// <summary>
+    /// The attempt a number stands for: a whole number from 1 to 2147483647, however it is spelt
+    /// (<c>1</c>, <c>1.0</c> and <c>10e-1</c> are the same attempt). It is read from the digits as
+    /// written, because a decimal would round <c>1.0000000000000000000000000000000001</c> to 1 and
+    /// accept a number the schema refuses.
+    /// </summary>
+    private static bool TryReadAttempt(JsonElement element, out int attempt)
+    {
+        attempt = 0;
+        return element.ValueKind == JsonValueKind.Number
+            && NormalizedNumber.TryParse(element.GetRawText(), out var number)
+            && number is { Negative: false, Exponent: >= 0 }
+            && number.Digits.Length + number.Exponent <= 10
+            && int.TryParse(number.Digits + new string('0', (int)number.Exponent), NumberStyles.None, CultureInfo.InvariantCulture, out attempt)
+            && attempt > 0;
     }
 
     private static void CheckDimensions(JsonElement dimensions, bool rejected, List<string> problems)

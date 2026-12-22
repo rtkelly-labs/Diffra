@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -512,32 +511,13 @@ public static partial class RecordEntries
     private static bool TryReadAttempt(JsonElement element, out int attempt)
     {
         attempt = 0;
-        if (element.ValueKind != JsonValueKind.Number)
-        {
-            return false;
-        }
-
-        // A JSON number with a minus sign is zero or below, and never an attempt.
-        var match = UnsignedNumberPattern().Match(element.GetRawText());
-        if (!match.Success)
-        {
-            return false;
-        }
-
-        var fraction = match.Groups["fraction"].Value;
-        var digits = (match.Groups["whole"].Value + fraction).TrimStart('0');
-        var significant = digits.TrimEnd('0');
-        var exponent = match.Groups["exponent"].Success
-            ? BigInteger.Parse(match.Groups["exponent"].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)
-            : BigInteger.Zero;
-
-        // The value is the significant digits followed by this many zeros; fewer than none means
-        // digits after the decimal point.
-        var zeros = exponent - fraction.Length + (digits.Length - significant.Length);
-        return significant.Length > 0
-            && zeros >= 0
-            && significant.Length + zeros <= 10
-            && int.TryParse(significant + new string('0', (int)zeros), NumberStyles.None, CultureInfo.InvariantCulture, out attempt);
+        return element.ValueKind == JsonValueKind.Number
+            && NormalizedNumber.TryParse(element.GetRawText(), out var number)
+            && !number.Negative
+            && number.Exponent >= 0
+            && number.Digits.Length + number.Exponent <= 10
+            && int.TryParse(number.Digits + new string('0', (int)number.Exponent), NumberStyles.None, CultureInfo.InvariantCulture, out attempt)
+            && attempt > 0;
     }
 
     private static void CheckDimensions(JsonElement dimensions, bool rejected, List<string> problems)
@@ -811,9 +791,6 @@ public static partial class RecordEntries
 
     [GeneratedRegex(@"^[a-z][A-Za-z0-9]*\z", RegexOptions.CultureInvariant)]
     private static partial Regex NamePattern();
-
-    [GeneratedRegex(@"^(?<whole>[0-9]+)(?:\.(?<fraction>[0-9]+))?(?:[eE](?<exponent>[+-]?[0-9]+))?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex UnsignedNumberPattern();
 
     [GeneratedRegex(@"^([0-9a-f]{40}|[0-9a-f]{64})\z", RegexOptions.CultureInvariant)]
     private static partial Regex CommitPattern();

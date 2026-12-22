@@ -1,4 +1,4 @@
-#:package YamlDotNet@18.1.0
+#:package YamlDotNet@18.1.2
 
 // Records the timing and job graph of a GitHub Actions run, including a run that is still going.
 //

@@ -232,15 +232,45 @@ public static partial class RecordEntries
             return first.Value == second.Value;
         }
 
-        try
+        return SameJson(first.Data!.Value, second.Data!.Value);
+    }
+
+    /// <summary>
+    /// Whether two JSON values are equal: object members in any order, and numbers by value
+    /// however they are written. A value holding a number whose exponent is too large to compare
+    /// is equal only to a value written the same way.
+    /// </summary>
+    private static bool SameJson(JsonElement first, JsonElement second) =>
+        ComparesExactly(first) && ComparesExactly(second)
+            ? JsonElement.DeepEquals(first, second)
+            : string.Equals(Compact(first), Compact(second), StringComparison.Ordinal);
+
+    // JsonElement.DeepEquals moves a number's exponent by its count of digits in an int. When the
+    // result leaves the range of an int it either throws or wraps round, and then finds numbers
+    // equal that are not, such as 1e2147483647 and 0.1e-2147483648. A token has more characters
+    // than digits, so an exponent that stays in range when moved by the token's length is safe.
+    private static bool ComparesExactly(JsonElement element)
+    {
+        switch (element.ValueKind)
         {
-            return JsonElement.DeepEquals(first.Data!.Value, second.Data!.Value);
-        }
-        catch (ArgumentOutOfRangeException)
-        {
-            // A number whose exponent is too large to compare: the data is the same only when it is
-            // written the same way.
-            return string.Equals(Compact(first.Data!.Value), Compact(second.Data!.Value), StringComparison.Ordinal);
+            case JsonValueKind.Object:
+                return element.EnumerateObject().All(property => ComparesExactly(property.Value));
+            case JsonValueKind.Array:
+                return element.EnumerateArray().All(ComparesExactly);
+            case JsonValueKind.Number:
+                var raw = element.GetRawText().AsSpan();
+                var e = raw.IndexOfAny('e', 'E');
+                if (e < 0)
+                {
+                    return true;
+                }
+
+                long limit = int.MaxValue - raw.Length;
+                return long.TryParse(raw[(e + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var exponent)
+                    && exponent >= -limit
+                    && exponent <= limit;
+            default:
+                return true;
         }
     }
 
@@ -613,7 +643,7 @@ public static partial class RecordEntries
         {
             var path = $"sources[{index.ToString(CultureInfo.InvariantCulture)}]";
             index++;
-            if (seen.Any(earlier => JsonElement.DeepEquals(earlier, source)))
+            if (seen.Exists(earlier => SameJson(earlier, source)))
             {
                 problems.Add($"'{path}' repeats an earlier source.");
             }
@@ -1243,8 +1273,8 @@ public static class EntryMerge
         return new MergeResult(merged, orderedFindings, superseded);
     }
 
-    // A hash that agrees with JsonElement.DeepEquals: object members in any order give the same
-    // hash, and every number hashes alike, since equal numbers can be written differently.
+    // A hash that agrees with RecordEntries.AreIdentical: object members in any order give the same
+    // hash, and equal numbers hash alike, since equal numbers can be written differently.
     private static int StructuralHash(JsonElement element)
     {
         switch (element.ValueKind)
@@ -1268,53 +1298,12 @@ public static class EntryMerge
             case JsonValueKind.String:
                 return StringComparer.Ordinal.GetHashCode(element.GetString()!);
             case JsonValueKind.Number:
-                return NumberHash(element.GetRawText());
+                // A number too large to normalize is equal only to one written the same way.
+                var raw = element.GetRawText();
+                return NormalizedNumber.TryParse(raw, out var number) ? number.GetHashCode() : StringComparer.Ordinal.GetHashCode(raw);
             default:
                 return (int)element.ValueKind;
         }
-    }
-
-    // A hash of a JSON number's exact value, so that numbers DeepEquals finds equal, such as 1, 1.0,
-    // 10e-1 and 1e400 against 10e399, hash alike and different values rarely share a bucket: the
-    // sign, the significant digits and the exponent, with leading and trailing zeros removed.
-    private static int NumberHash(string raw)
-    {
-        var text = raw.AsSpan();
-        var negative = text[0] == '-';
-        if (negative)
-        {
-            text = text[1..];
-        }
-
-        var exponent = 0L;
-        var e = text.IndexOfAny('e', 'E');
-        if (e >= 0)
-        {
-            if (!long.TryParse(text[(e + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out exponent))
-            {
-                // An exponent too long for a long: rare enough to share one bucket per sign.
-                return HashCode.Combine(negative, "exponent");
-            }
-
-            text = text[..e];
-        }
-
-        var point = text.IndexOf('.');
-        var digits = point < 0 ? text.ToString() : string.Concat(text[..point], text[(point + 1)..]);
-        if (point >= 0)
-        {
-            exponent -= text.Length - point - 1;
-        }
-
-        digits = digits.TrimStart('0');
-        if (digits.Length == 0)
-        {
-            return 0;
-        }
-
-        var trimmed = digits.TrimEnd('0');
-        exponent += digits.Length - trimmed.Length;
-        return HashCode.Combine(negative, StringComparer.Ordinal.GetHashCode(trimmed), exponent);
     }
 
     // The jobs, in name order and each once: "job 'a'" or "jobs 'a', 'b' and 'c'". After ten names,

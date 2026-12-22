@@ -254,25 +254,9 @@ public static partial class RecordEntries
         switch (element.ValueKind)
         {
             case JsonValueKind.Object:
-                foreach (var property in element.EnumerateObject())
-                {
-                    if (!ComparesExactly(property.Value))
-                    {
-                        return false;
-                    }
-                }
-
-                return true;
+                return element.EnumerateObject().All(property => ComparesExactly(property.Value));
             case JsonValueKind.Array:
-                foreach (var item in element.EnumerateArray())
-                {
-                    if (!ComparesExactly(item))
-                    {
-                        return false;
-                    }
-                }
-
-                return true;
+                return element.EnumerateArray().All(ComparesExactly);
             case JsonValueKind.Number:
                 var raw = element.GetRawText().AsSpan();
                 var e = raw.IndexOfAny('e', 'E');
@@ -1315,53 +1299,12 @@ public static class EntryMerge
             case JsonValueKind.String:
                 return StringComparer.Ordinal.GetHashCode(element.GetString()!);
             case JsonValueKind.Number:
-                return NumberHash(element.GetRawText());
+                // A number too large to normalize is equal only to one written the same way.
+                var raw = element.GetRawText();
+                return NormalizedNumber.TryParse(raw, out var number) ? number.GetHashCode() : StringComparer.Ordinal.GetHashCode(raw);
             default:
                 return (int)element.ValueKind;
         }
-    }
-
-    // A hash of a JSON number's exact value, so that numbers equal by value, such as 1, 1.0,
-    // 10e-1 and 1e400 against 10e399, hash alike and different values rarely share a bucket: the
-    // sign, the significant digits and the exponent, with leading and trailing zeros removed.
-    private static int NumberHash(string raw)
-    {
-        var text = raw.AsSpan();
-        var negative = text[0] == '-';
-        if (negative)
-        {
-            text = text[1..];
-        }
-
-        var exponent = 0L;
-        var e = text.IndexOfAny('e', 'E');
-        if (e >= 0)
-        {
-            if (!long.TryParse(text[(e + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out exponent))
-            {
-                // An exponent too long for a long: rare enough to share one bucket per sign.
-                return HashCode.Combine(negative, "exponent");
-            }
-
-            text = text[..e];
-        }
-
-        var point = text.IndexOf('.');
-        var digits = point < 0 ? text.ToString() : string.Concat(text[..point], text[(point + 1)..]);
-        if (point >= 0)
-        {
-            exponent -= text.Length - point - 1;
-        }
-
-        digits = digits.TrimStart('0');
-        if (digits.Length == 0)
-        {
-            return 0;
-        }
-
-        var trimmed = digits.TrimEnd('0');
-        exponent += digits.Length - trimmed.Length;
-        return HashCode.Combine(negative, StringComparer.Ordinal.GetHashCode(trimmed), exponent);
     }
 
     // The jobs, in name order and each once: "job 'a'" or "jobs 'a', 'b' and 'c'". After ten names,

@@ -513,8 +513,7 @@ public static partial class RecordEntries
         attempt = 0;
         return element.ValueKind == JsonValueKind.Number
             && NormalizedNumber.TryParse(element.GetRawText(), out var number)
-            && !number.Negative
-            && number.Exponent >= 0
+            && number is { Negative: false, Exponent: >= 0 }
             && number.Digits.Length + number.Exponent <= 10
             && int.TryParse(number.Digits + new string('0', (int)number.Exponent), NumberStyles.None, CultureInfo.InvariantCulture, out attempt)
             && attempt > 0;

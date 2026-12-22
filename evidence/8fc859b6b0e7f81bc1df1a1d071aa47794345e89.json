@@ -1,0 +1,35 @@
+{
+  "schema": "https://diffra.dev/schemas/evidence-v1.schema.json",
+  "id": "sha256:bfc77ebef2fe7bd3c876fb16b106a3c87c42686548946242859600326a0e5375",
+  "status": "produced",
+  "typeId": "diffra.metrics.dogfood",
+  "typeVersion": "1.0",
+  "typeResolution": "recognized",
+  "subject": {
+    "kind": "git-repository",
+    "id": "diffra/core",
+    "commit": "8fc859b6b0e7f81bc1df1a1d071aa47794345e89"
+  },
+  "producer": {
+    "id": "diffra.dogfood",
+    "version": "0.0.1-alpha.1",
+    "configDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "environment": {
+    "platform": "Ubuntu 26.04.1 LTS",
+    "runtime": ".NET 10.0.16",
+    "tools": [
+      {
+        "id": "dotnet-sdk",
+        "version": "10.0.403"
+      }
+    ]
+  },
+  "provenance": {
+    "source": "git:8fc859b6b0e7f81bc1df1a1d071aa47794345e89",
+    "artifactDigests": []
+  },
+  "payloadDigest": "sha256:cc6244c346c57ccd0363fc4b2d935414a92c96781408a412b606bda4837b02cf",
+  "payload": {"methodology":"static-analysis","metrics":{"aspireRuntimeDependencies":0,"packageSizeBytes":435200,"schemasCount":14,"sourceFilesCount":31},"scope":"diffra/core"},
+  "artifactRefs": []
+}

@@ -497,15 +497,42 @@ internal static partial class RecordCommand
     // from names. Globs are relative to the repository root.
     private static ConverterResult? ReadFiles(RootDataset dataset, string? from, int? maximumKeys, List<string> problems)
     {
-        if (dataset.TypeName != SizeConverter.DatasetType)
+        string? converterName;
+        string? glob;
+        if (dataset.TypeName == SizeConverter.DatasetType)
+        {
+            if (!dataset.From.TryGetValue(SizeConverter.Name, out glob))
+            {
+                problems.Add($"Dataset '{dataset.Name}' does not read from '{SizeConverter.Name}', the converter for {SizeConverter.DatasetType}.");
+                return null;
+            }
+
+            converterName = SizeConverter.Name;
+        }
+        else if (dataset.TypeName == ArchGraphConverter.DatasetType)
+        {
+            var matched = dataset.From
+                .Where(kv => ArchGraphConverter.SupportedFormats.Contains(kv.Key, StringComparer.Ordinal))
+                .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .ToList();
+            if (matched.Count == 0)
+            {
+                problems.Add($"Dataset '{dataset.Name}' does not read from a supported converter ({string.Join(", ", ArchGraphConverter.SupportedFormats)}) for {ArchGraphConverter.DatasetType}.");
+                return null;
+            }
+
+            if (matched.Count > 1)
+            {
+                problems.Add($"Dataset '{dataset.Name}' declares multiple architecture converters ({string.Join(", ", matched.Select(kv => kv.Key))}); declare exactly one converter for {ArchGraphConverter.DatasetType}.");
+                return null;
+            }
+
+            converterName = matched[0].Key;
+            glob = matched[0].Value;
+        }
+        else
         {
             problems.Add($"No converter is built yet for dataset type '{dataset.TypeName}', so its files cannot be read; give the number with --value.");
-            return null;
-        }
-
-        if (!dataset.From.TryGetValue(SizeConverter.Name, out var glob))
-        {
-            problems.Add($"Dataset '{dataset.Name}' does not read from '{SizeConverter.Name}', the converter for {SizeConverter.DatasetType}.");
             return null;
         }
 
@@ -526,7 +553,9 @@ internal static partial class RecordCommand
             return null;
         }
 
-        var result = SizeConverter.Read(root, from ?? glob, maximumKeys);
+        var result = dataset.TypeName == SizeConverter.DatasetType
+            ? SizeConverter.Read(root, from ?? glob, maximumKeys)
+            : ArchGraphConverter.Read(root, converterName, from ?? glob, maximumKeys);
         problems.AddRange(result.Problems);
         return result;
     }

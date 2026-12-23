@@ -250,8 +250,8 @@ Converts, renders, and diffs language-agnostic architecture graphs (`diffra/arch
 
 ```sh
 diffra arch convert --format <jgf-arch|scip|depcruise|go-list> --input <file> [--target <id>] [--layers <a,b,c>] [--slice-depth <n>] [-o <file>]
-diffra arch view --input <file> [--format html|svg|markdown|json] [--input-format <fmt>] [--layers <a,b,c>] [--slice-depth <n>] [-o <file>]
-diffra arch diff --baseline <file> --candidate <file> [--baseline-format <fmt>] [--candidate-format <fmt>] [--layers <a,b,c>] [--slice-depth <n>] [--format html|svg|markdown|comment|agent|delta] [-o <file>]
+diffra arch view --input <file> [--target <id>] [--format html|svg|markdown|json] [--input-format <fmt>] [--layers <a,b,c>] [--slice-depth <n>] [-o <file>]
+diffra arch diff --baseline <file> --candidate <file> [--target <id>] [--baseline-format <fmt>] [--candidate-format <fmt>] [--layers <a,b,c>] [--slice-depth <n>] [--format html|svg|markdown|comment|agent|delta] [-o <file>]
 ```
 
 - `convert` normalizes SCIP binary Protobuf indexes (`.scip`), `dependency-cruiser --output-type json`, `go list -json ./...`, or JGF v2.1 JSON into canonical `schemas/arch-graph-v1.schema.json` output, computing deterministic Tarjan SCC cycles (`cycle:<sha256[..12]>`) and Robert Martin instability.

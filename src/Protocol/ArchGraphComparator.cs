@@ -130,8 +130,10 @@ public static class ArchGraphComparator
             else if (before!.Weight != after!.Weight
                 || !string.Equals(before.Relation, after.Relation, StringComparison.Ordinal)
                 || !string.Equals(before.LayerRelation, after.LayerRelation, StringComparison.Ordinal)
+                || before.SameFeatureSlice != after.SameFeatureSlice
                 || before.Cyclic != after.Cyclic
-                || before.TypeOnly != after.TypeOnly)
+                || before.TypeOnly != after.TypeOnly
+                || !string.Equals(ClassifyEdge(before, baseline), ClassifyEdge(after, candidate), StringComparison.Ordinal))
             {
                 edgeDiffs.Add(new ArchEdgeDiff(edgeId, "modified", ClassifyEdge(after, candidate), before, after));
             }
@@ -185,7 +187,8 @@ public static class ArchGraphComparator
             || pureRemovedCycles.Length > 0
             || cyclesResized.Count > 0
             || edgeDiffs.Count > 0
-            || nodeDiffs.Count > 0;
+            || nodeDiffs.Count > 0
+            || summaryDeltas.Any(d => d.Absolute != 0);
 
         return new ArchGraphDiff(
             Status: hasAnyChange ? "changed" : "unchanged",
@@ -304,6 +307,46 @@ public static class ArchGraphComparator
                     if (absolute is not null)
                     {
                         w.WriteString("absolute", absolute);
+                    }
+
+                    if (edge.Before is { } b && edge.After is { } a)
+                    {
+                        if (!string.Equals(b.Relation, a.Relation, StringComparison.Ordinal))
+                        {
+                            w.WriteString("relationBefore", b.Relation);
+                            w.WriteString("relationAfter", a.Relation);
+                        }
+
+                        if (!string.Equals(b.LayerRelation, a.LayerRelation, StringComparison.Ordinal))
+                        {
+                            w.WriteString("layerRelationBefore", b.LayerRelation);
+                            w.WriteString("layerRelationAfter", a.LayerRelation);
+                        }
+
+                        if (b.Cyclic != a.Cyclic)
+                        {
+                            w.WriteBoolean("cyclicBefore", b.Cyclic);
+                            w.WriteBoolean("cyclicAfter", a.Cyclic);
+                        }
+
+                        if (b.TypeOnly != a.TypeOnly)
+                        {
+                            w.WriteBoolean("typeOnlyBefore", b.TypeOnly);
+                            w.WriteBoolean("typeOnlyAfter", a.TypeOnly);
+                        }
+
+                        if (b.SameFeatureSlice != a.SameFeatureSlice)
+                        {
+                            w.WriteBoolean("sameFeatureSliceBefore", b.SameFeatureSlice);
+                            w.WriteBoolean("sameFeatureSliceAfter", a.SameFeatureSlice);
+                        }
+
+                        var beforeClass = ClassifyEdge(b, diff.Baseline);
+                        if (!string.Equals(beforeClass, edge.Classification, StringComparison.Ordinal))
+                        {
+                            w.WriteString("classificationBefore", beforeClass);
+                            w.WriteString("classificationAfter", edge.Classification);
+                        }
                     }
 
                     w.WriteEndObject();

@@ -122,6 +122,15 @@ public static class ArchGraphConverter
             }
         }
 
+        if (graphs.Count > 1)
+        {
+            var distinctCommits = graphs.Select(g => g.Commit).Distinct(StringComparer.Ordinal).ToList();
+            if (distinctCommits.Count > 1)
+            {
+                return Rejected(sources, "Matched architecture graph files record different commits and cannot be merged into one snapshot.");
+            }
+        }
+
         var merged = graphs.Count == 1 ? graphs[0] : MergeGraphs(graphs, layers);
         var (dataJson, _, _) = ArchGraphJson.SerializeDatasetData(merged, maximumKeys);
         return new ConverterResult(sources, dataJson, []);
@@ -311,11 +320,11 @@ public static class ArchGraphConverter
                 continue;
             }
 
-            var sourceId = StripExtension(sourcePath);
+            var sourceId = sourcePath;
             var lang = sourcePath.EndsWith(".tsx", StringComparison.OrdinalIgnoreCase) ? "TypeScriptReact"
                 : sourcePath.EndsWith(".ts", StringComparison.OrdinalIgnoreCase) ? "TypeScript"
                 : "JavaScript";
-            rawNodes[sourceId] = new RawArchNode(sourceId, ShortLabel(sourceId), "module", lang, Path: sourcePath, FileCount: 1);
+            rawNodes[sourceId] = new RawArchNode(sourceId, ShortLabel(StripExtension(sourcePath)), "module", lang, Path: sourcePath, FileCount: 1);
 
             if (!module.TryGetProperty("dependencies", out var depsEl) || depsEl.ValueKind != JsonValueKind.Array)
             {
@@ -350,7 +359,7 @@ public static class ArchGraphConverter
                     continue;
                 }
 
-                var targetId = StripExtension(targetPath);
+                var targetId = targetPath;
                 if (string.Equals(sourceId, targetId, StringComparison.Ordinal))
                 {
                     continue;
@@ -375,26 +384,32 @@ public static class ArchGraphConverter
     public static ArchGraphDocument ConvertGoList(ReadOnlySpan<byte> bytes, string id = "go", IReadOnlyList<string>? layers = null)
     {
         var packages = new List<(string ImportPath, string? ModulePath, IReadOnlyList<string> Imports, IReadOnlyList<string> TestImports, int FileCount)>();
-        var text = Encoding.UTF8.GetString(bytes);
-        var index = 0;
-
-        while (index < text.Length)
+        var offset = 0;
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
         {
-            while (index < text.Length && char.IsWhiteSpace(text[index]))
+            offset = 3;
+        }
+
+        while (offset < bytes.Length)
+        {
+            while (offset < bytes.Length && bytes[offset] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n')
             {
-                index++;
+                offset++;
             }
 
-            if (index >= text.Length)
+            if (offset >= bytes.Length)
             {
                 break;
             }
 
-            var sliceBytes = Encoding.UTF8.GetBytes(text[index..]);
-            var reader = new Utf8JsonReader(sliceBytes, new JsonReaderOptions { MaxDepth = 256 });
+            var reader = new Utf8JsonReader(bytes[offset..], new JsonReaderOptions { MaxDepth = 256 });
             using var doc = JsonDocument.ParseValue(ref reader);
-            var consumedChars = Encoding.UTF8.GetCharCount(sliceBytes, 0, (int)reader.BytesConsumed);
-            index += consumedChars;
+            if (reader.BytesConsumed <= 0)
+            {
+                throw new JsonException("Failed to advance while reading 'go list -json' stream.");
+            }
+
+            offset += (int)reader.BytesConsumed;
 
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("ImportPath", out var ipEl) || ipEl.ValueKind != JsonValueKind.String)
@@ -469,6 +484,8 @@ public static class ArchGraphConverter
 
         var mapping = graph.Nodes.Keys.ToDictionary(id => id, id => FoldId(id, depth), StringComparer.Ordinal);
         var foldedNodes = new Dictionary<string, RawArchNode>(StringComparer.Ordinal);
+        var mixedLayers = new HashSet<string>(StringComparer.Ordinal);
+        var mixedSlices = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (id, node) in graph.Nodes)
         {
             var targetId = mapping[id];
@@ -488,8 +505,24 @@ public static class ArchGraphConverter
             }
             else
             {
+                var nextLayer = existing.Layer;
+                if (mixedLayers.Contains(targetId) || !string.Equals(existing.Layer, node.Layer, StringComparison.Ordinal))
+                {
+                    mixedLayers.Add(targetId);
+                    nextLayer = null;
+                }
+
+                var nextSlice = existing.Slice;
+                if (mixedSlices.Contains(targetId) || !string.Equals(existing.Slice, node.Slice, StringComparison.Ordinal))
+                {
+                    mixedSlices.Add(targetId);
+                    nextSlice = null;
+                }
+
                 foldedNodes[targetId] = existing with
                 {
+                    Layer = nextLayer,
+                    Slice = nextSlice,
                     FileCount = existing.FileCount + node.FileCount,
                     SymbolCount = existing.SymbolCount + node.SymbolCount,
                 };
@@ -497,7 +530,7 @@ public static class ArchGraphConverter
         }
 
         var foldedEdges = graph.Edges
-            .Select(e => new RawArchEdge(mapping[e.Source], mapping[e.Target], e.Relation, e.Weight, e.TypeOnly, e.Evidence))
+            .Select(e => new RawArchEdge(mapping[e.Source], mapping[e.Target], e.Relation, e.Weight, e.TypeOnly, e.Evidence, e.EvidenceTruncated))
             .Where(e => !string.Equals(e.Source, e.Target, StringComparison.Ordinal))
             .ToList();
 
@@ -517,10 +550,15 @@ public static class ArchGraphConverter
     private static ArchGraphDocument MergeGraphs(List<ArchGraphDocument> graphs, IReadOnlyList<string>? overrideLayers)
     {
         var first = graphs[0];
+        if (graphs.Any(g => !string.Equals(g.Commit, first.Commit, StringComparison.Ordinal)))
+        {
+            throw new InvalidDataException("Cannot merge architecture graphs with different commits.");
+        }
+
         var rawNodes = graphs.SelectMany(g => g.Nodes.Values).Select(n => new RawArchNode(
             n.Id, n.Label, n.Kind, n.Language, n.Project, n.Layer, n.Slice, n.Path, n.FileCount, n.SymbolCount));
         var rawEdges = graphs.SelectMany(g => g.Edges).Select(e => new RawArchEdge(
-            e.Source, e.Target, e.Relation, e.Weight, e.TypeOnly, e.Evidence));
+            e.Source, e.Target, e.Relation, e.Weight, e.TypeOnly, e.Evidence, e.EvidenceTruncated));
         var layers = overrideLayers ?? first.Layers;
         var warnings = graphs.SelectMany(g => g.Warnings);
         return ArchGraphBuilder.Build(first.Id, first.Label, first.Repo, first.Commit, first.Analyzer, first.Granularity, layers, rawNodes, rawEdges, warnings);
@@ -548,22 +586,113 @@ public static class ArchGraphConverter
 
     private static string? ExtractScipNamespace(string scipSymbol)
     {
-        // SCIP grammar: `<scheme> <manager> <pkg> <version> <descriptors>` (4 space-separated header tokens).
-        var parts = scipSymbol.Split(' ', 5, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length < 5)
+        // SCIP grammar (scip.proto):
+        //   <symbol> ::= <scheme> ' ' <manager> ' ' <package-name> ' ' <version> ' ' <descriptors>
+        // Spaces inside the 4 header tokens are escaped as double spaces ("  ").
+        var i = 0;
+        var len = scipSymbol.Length;
+        for (var token = 0; token < 4; token++)
+        {
+            if (i >= len)
+            {
+                return null;
+            }
+
+            var sawChar = false;
+            while (i < len)
+            {
+                if (scipSymbol[i] == ' ')
+                {
+                    if (i + 1 < len && scipSymbol[i + 1] == ' ')
+                    {
+                        sawChar = true;
+                        i += 2;
+                        continue;
+                    }
+
+                    break;
+                }
+
+                sawChar = true;
+                i++;
+            }
+
+            if (!sawChar || i >= len || scipSymbol[i] != ' ')
+            {
+                return null;
+            }
+
+            i++; // consume single space token separator
+        }
+
+        if (i >= len)
         {
             return null;
         }
 
-        var descriptors = parts[4];
-        var lastSlash = descriptors.LastIndexOf('/');
-        if (lastSlash <= 0)
+        // Parse <descriptors> left-to-right, collecting leading namespace descriptors (<name> '/').
+        // Backtick-escaped identifiers (`...`) use doubled backticks (``) for literal backticks,
+        // so slashes inside backticks are part of the identifier rather than namespace separators.
+        var namespaces = new List<string>();
+        while (i < len)
         {
-            return null;
+            string name;
+            if (scipSymbol[i] == '`')
+            {
+                i++;
+                var sb = new StringBuilder();
+                var closed = false;
+                while (i < len)
+                {
+                    if (scipSymbol[i] == '`')
+                    {
+                        if (i + 1 < len && scipSymbol[i + 1] == '`')
+                        {
+                            sb.Append('`');
+                            i += 2;
+                            continue;
+                        }
+
+                        i++;
+                        closed = true;
+                        break;
+                    }
+
+                    sb.Append(scipSymbol[i]);
+                    i++;
+                }
+
+                if (!closed)
+                {
+                    break;
+                }
+
+                name = sb.ToString().Trim();
+            }
+            else
+            {
+                var start = i;
+                while (i < len && scipSymbol[i] is not ('/' or '#' or '.' or ':' or '(' or '[' or '!'))
+                {
+                    i++;
+                }
+
+                name = scipSymbol[start..i].Trim();
+            }
+
+            if (i >= len || scipSymbol[i] != '/')
+            {
+                break;
+            }
+
+            i++; // consume '/' namespace suffix
+            if (name.Length > 0)
+            {
+                namespaces.Add(name);
+            }
         }
 
-        var nsPart = descriptors[..lastSlash].Trim('/').Replace('`', ' ').Trim();
-        return string.IsNullOrWhiteSpace(nsPart) ? null : nsPart.Replace('/', '.');
+        return namespaces.Count > 0 ? string.Join('.', namespaces) : null;
     }
 
     private static string FoldId(string id, int depth)
@@ -584,8 +713,16 @@ public static class ArchGraphConverter
         return string.Join('.', dotParts.Take(Math.Min(depth, dotParts.Length)));
     }
 
-    private static string NormalizeRelativePath(string path) =>
-        path.Replace('\\', '/').TrimStart('.', '/');
+    private static string NormalizeRelativePath(string path)
+    {
+        var normalized = path.Replace('\\', '/');
+        while (normalized.StartsWith("./", StringComparison.Ordinal))
+        {
+            normalized = normalized[2..];
+        }
+
+        return normalized;
+    }
 
     private static bool IsExternalNodePath(string path) =>
         path.StartsWith("node_modules/", StringComparison.Ordinal)

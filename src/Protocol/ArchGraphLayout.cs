@@ -312,22 +312,34 @@ public static class ArchGraphLayout
 
         var reversed = new HashSet<(string, string)>();
         var state = new Dictionary<string, int>(StringComparer.Ordinal); // 1 = open, 2 = done
-        void Visit(string node)
+        var callStack = new Stack<(string Node, int NextIdx)>();
+        void Visit(string start)
         {
-            state[node] = 1;
-            foreach (var next in outMap[node])
+            state[start] = 1;
+            callStack.Push((start, 0));
+            while (callStack.Count > 0)
             {
-                if (state.TryGetValue(next, out var s) && s == 1)
+                var (node, nextIdx) = callStack.Pop();
+                var neighbors = outMap[node];
+                if (nextIdx < neighbors.Count)
                 {
-                    reversed.Add((node, next));
+                    callStack.Push((node, nextIdx + 1));
+                    var next = neighbors[nextIdx];
+                    if (state.TryGetValue(next, out var s) && s == 1)
+                    {
+                        reversed.Add((node, next));
+                    }
+                    else if (!state.ContainsKey(next))
+                    {
+                        state[next] = 1;
+                        callStack.Push((next, 0));
+                    }
                 }
-                else if (!state.ContainsKey(next))
+                else
                 {
-                    Visit(next);
+                    state[node] = 2;
                 }
             }
-
-            state[node] = 2;
         }
 
         foreach (var id in ids.Where(id => indegree[id] == 0))

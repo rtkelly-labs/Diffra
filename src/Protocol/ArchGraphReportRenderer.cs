@@ -74,11 +74,11 @@ public static class ArchGraphReportRenderer
             var edge = edgeById[le.EdgeId];
             var (stroke, marker, dash, width) = edge switch
             {
-                { Cyclic: true } => ("var(--ds-intent-danger)", "arrow-danger", "6 3", "2.4"),
-                { LayerRelation: "up" } => ("var(--ds-intent-danger)", "arrow-danger", "", "2.2"),
-                { SameFeatureSlice: false } when IsFeatureCross(edge, graph) => ("var(--ds-intent-warning)", "arrow-warn", "", "2"),
-                { TypeOnly: true } => ("var(--ds-text-muted)", "arrow-muted", "3 3", "1.3"),
-                _ => ("var(--ds-text-secondary)", "arrow-muted", "", "1.5"),
+                { Cyclic: true } => ("var(--ds-intent-danger, #b91c1c)", "arrow-danger", "6 3", "2.4"),
+                { LayerRelation: "up" } => ("var(--ds-intent-danger, #b91c1c)", "arrow-danger", "", "2.2"),
+                { SameFeatureSlice: false } when IsFeatureCross(edge, graph) => ("var(--ds-intent-warning, #b45309)", "arrow-warn", "", "2"),
+                { TypeOnly: true } => ("var(--ds-text-muted, #6b7280)", "arrow-muted", "3 3", "1.3"),
+                _ => ("var(--ds-text-secondary, #4b5563)", "arrow-muted", "", "1.5"),
             };
             WriteEdgePathSvg(svg, le.SvgPath, stroke, marker, dash, width, "0.85", $"{edge.Source} -> {edge.Target} ({edge.Weight} refs, {edge.LayerRelation})");
         }
@@ -90,9 +90,9 @@ public static class ArchGraphReportRenderer
         {
             var node = graph.Nodes[ln.Id];
             var cyclic = cyclicNodes.Contains(ln.Id);
-            var border = cyclic ? "var(--ds-intent-danger)" : "var(--ds-border-strong)";
+            var border = cyclic ? "var(--ds-intent-danger, #b91c1c)" : "var(--ds-border-strong, #18212b)";
             var subtitle = $"in {node.FanIn} · out {node.FanOut} · I={node.Instability}";
-            WriteNodeBoxSvg(svg, ln, border, "var(--ds-surface-raised)", "1", subtitle, cyclic ? "CYCLE" : null, "var(--ds-intent-danger)");
+            WriteNodeBoxSvg(svg, ln, border, "var(--ds-surface-raised, #ffffff)", "1", subtitle, cyclic ? "CYCLE" : null, "var(--ds-intent-danger, #b91c1c)");
         }
 
         svg.Append("</g></svg>");
@@ -195,6 +195,16 @@ public static class ArchGraphReportRenderer
 
         var edgeDiffMap = diff.EdgeDiffs.ToDictionary(e => e.EdgeId, StringComparer.Ordinal);
         var nodeDiffMap = diff.NodeDiffs.ToDictionary(n => n.NodeId, StringComparer.Ordinal);
+        var touchedEdgeEndpoints = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var e in diff.EdgeDiffs)
+        {
+            if ((e.After ?? e.Before) is { } edge)
+            {
+                touchedEdgeEndpoints.Add(edge.Source);
+                touchedEdgeEndpoints.Add(edge.Target);
+            }
+        }
+
         var newCycleNodes = new HashSet<string>(
             diff.CyclesAdded.SelectMany(c => c.Members).Concat(diff.CyclesResized.SelectMany(r => r.AddedMembers)),
             StringComparer.Ordinal);
@@ -212,7 +222,7 @@ public static class ArchGraphReportRenderer
                 continue;
             }
 
-            WriteEdgePathSvg(svg, le.SvgPath, "var(--ds-text-muted)", "arrow-muted", "", "1.2", "0.24", $"{le.Source} -> {le.Target} (unchanged)");
+            WriteEdgePathSvg(svg, le.SvgPath, "var(--ds-text-muted, #6b7280)", "arrow-muted", "", "1.2", "0.24", $"{le.Source} -> {le.Target} (unchanged)");
         }
 
         svg.Append("</g><g data-layer=\"diff-edges\">");
@@ -223,13 +233,13 @@ public static class ArchGraphReportRenderer
                 continue;
             }
 
-            var (stroke, marker, dash, width) = edgeDiff.Change switch
+            var (stroke, marker, dash, width) = edgeDiff switch
             {
-                "added" when edgeDiff.Classification is "cyclic" or "upward-layer" => ("var(--ds-intent-danger)", "arrow-danger", "", "2.8"),
-                "added" when edgeDiff.Classification == "feature-cross" => ("var(--ds-intent-warning)", "arrow-warn", "", "2.5"),
-                "added" => ("var(--ds-delta-added)", "arrow-added", "", "2.4"),
-                "removed" => ("var(--ds-delta-removed)", "arrow-removed", "6 4", "2.2"),
-                _ => ("var(--ds-delta-moved)", "arrow-moved", "", "2.0"),
+                _ when IsNewHighRiskEdge(edgeDiff) => ("var(--ds-intent-danger, #b91c1c)", "arrow-danger", "", "2.8"),
+                _ when IsNewFeatureCrossEdge(edgeDiff, diff) => ("var(--ds-intent-warning, #b45309)", "arrow-warn", "", "2.5"),
+                { Change: "added" } => ("var(--ds-delta-added, #15803d)", "arrow-added", "", "2.4"),
+                { Change: "removed" } => ("var(--ds-delta-removed, #b91c1c)", "arrow-removed", "6 4", "2.2"),
+                _ => ("var(--ds-delta-moved, #0369a1)", "arrow-moved", "", "2.0"),
             };
 
             var title = $"{edgeDiff.Change} {edgeDiff.EdgeId} [{edgeDiff.Classification}]";
@@ -240,23 +250,22 @@ public static class ArchGraphReportRenderer
         foreach (var ln in layout.Nodes)
         {
             nodeDiffMap.TryGetValue(ln.Id, out var nodeDiff);
-            var isTouched = nodeDiff is not null
-                || diff.EdgeDiffs.Any(e => (e.After ?? e.Before) is { } edge && (edge.Source == ln.Id || edge.Target == ln.Id));
+            var isTouched = nodeDiff is not null || touchedEdgeEndpoints.Contains(ln.Id);
             var opacity = isTouched ? "1" : "0.35";
             var (border, badge, badgeColor) = nodeDiff?.Change switch
             {
-                "added" => ("var(--ds-delta-added)", "+ ADDED", "var(--ds-delta-added)"),
-                "removed" => ("var(--ds-delta-removed)", "− REMOVED", "var(--ds-delta-removed)"),
-                "moved" => ("var(--ds-delta-moved)", "→ MOVED", "var(--ds-delta-moved)"),
-                _ when newCycleNodes.Contains(ln.Id) => ("var(--ds-intent-danger)", "NEW CYCLE", "var(--ds-intent-danger)"),
-                _ => ("var(--ds-border-strong)", (string?)null, "var(--ds-text-muted)"),
+                "added" => ("var(--ds-delta-added, #15803d)", "+ ADDED", "var(--ds-delta-added, #15803d)"),
+                "removed" => ("var(--ds-delta-removed, #b91c1c)", "− REMOVED", "var(--ds-delta-removed, #b91c1c)"),
+                "moved" => ("var(--ds-delta-moved, #0369a1)", "→ MOVED", "var(--ds-delta-moved, #0369a1)"),
+                _ when newCycleNodes.Contains(ln.Id) => ("var(--ds-intent-danger, #b91c1c)", "NEW CYCLE", "var(--ds-intent-danger, #b91c1c)"),
+                _ => ("var(--ds-border-strong, #18212b)", (string?)null, "var(--ds-text-muted, #6b7280)"),
             };
 
             var node = diff.Candidate.Nodes.TryGetValue(ln.Id, out var candNode) ? candNode : diff.Baseline.Nodes[ln.Id];
             var subtitle = nodeDiff?.Change == "moved"
                 ? $"{nodeDiff.Before?.Layer ?? "none"} → {nodeDiff.After?.Layer ?? "none"}"
                 : $"in {node.FanIn} · out {node.FanOut} · I={node.Instability}";
-            WriteNodeBoxSvg(svg, ln, border, "var(--ds-surface-raised)", opacity, subtitle, badge, badgeColor);
+            WriteNodeBoxSvg(svg, ln, border, "var(--ds-surface-raised, #ffffff)", opacity, subtitle, badge, badgeColor);
         }
 
         svg.Append("</g></svg>");
@@ -267,9 +276,8 @@ public static class ArchGraphReportRenderer
     public static string RenderDiffHtml(ArchGraphDiff diff)
     {
         ArgumentNullException.ThrowIfNull(diff);
-        var hasRisk = diff.CyclesAdded.Count > 0
-            || diff.EdgeDiffs.Any(e => e.Change == "added" && e.Classification is "cyclic" or "upward-layer");
-        var hasWarning = diff.EdgeDiffs.Any(e => e.Change == "added" && e.Classification == "feature-cross")
+        var hasRisk = diff.CyclesAdded.Count > 0 || diff.EdgeDiffs.Any(IsNewHighRiskEdge);
+        var hasWarning = diff.EdgeDiffs.Any(e => IsNewFeatureCrossEdge(e, diff))
             || diff.CyclesResized.Any(r => r.AddedMembers.Count > 0);
 
         var (bandClass, headline) = diff.Status == "unchanged"
@@ -574,14 +582,30 @@ public static class ArchGraphReportRenderer
             return AttentionLevel.Quiet;
         }
 
-        if (diff.CyclesAdded.Count > 0
-            || diff.EdgeDiffs.Any(e => e.Change == "added" && e.Classification is "cyclic" or "upward-layer"))
+        if (diff.CyclesAdded.Count > 0 || diff.EdgeDiffs.Any(IsNewHighRiskEdge))
         {
             return AttentionLevel.Act;
         }
 
         return AttentionLevel.Review;
     }
+
+    private static bool IsNewHighRiskEdge(ArchEdgeDiff e) => e switch
+    {
+        { Change: "added", Classification: "cyclic" or "upward-layer" } => true,
+        { Change: "modified", Before: { } before, After: { } after } =>
+            (after.LayerRelation == "up" && before.LayerRelation != "up")
+            || (after.Cyclic && !before.Cyclic),
+        _ => false,
+    };
+
+    private static bool IsNewFeatureCrossEdge(ArchEdgeDiff e, ArchGraphDiff diff) => e switch
+    {
+        { Change: "added", Classification: "feature-cross" } => true,
+        { Change: "modified", Classification: "feature-cross", Before: { } before } =>
+            !(IsFeatureCross(before, diff.Baseline) && !before.SameFeatureSlice),
+        _ => false,
+    };
 
     private static List<(string Change, string Id, string Detail)> BuildHighlightRows(ArchGraphDiff diff)
     {
@@ -625,12 +649,12 @@ public static class ArchGraphReportRenderer
         svg.Append(string.Create(CultureInfo.InvariantCulture,
             $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {layout.Width:0.#} {layout.Height:0.#}\" width=\"{layout.Width:0.#}\" height=\"{layout.Height:0.#}\" role=\"img\" aria-label=\"{Escape(accessibleTitle)}\">"));
         svg.Append("<defs>");
-        WriteArrowMarker(svg, "arrow-muted", "var(--ds-text-muted)");
-        WriteArrowMarker(svg, "arrow-danger", "var(--ds-intent-danger)");
-        WriteArrowMarker(svg, "arrow-warn", "var(--ds-intent-warning)");
-        WriteArrowMarker(svg, "arrow-added", "var(--ds-delta-added)");
-        WriteArrowMarker(svg, "arrow-removed", "var(--ds-delta-removed)");
-        WriteArrowMarker(svg, "arrow-moved", "var(--ds-delta-moved)");
+        WriteArrowMarker(svg, "arrow-muted", "var(--ds-text-muted, #6b7280)");
+        WriteArrowMarker(svg, "arrow-danger", "var(--ds-intent-danger, #b91c1c)");
+        WriteArrowMarker(svg, "arrow-warn", "var(--ds-intent-warning, #b45309)");
+        WriteArrowMarker(svg, "arrow-added", "var(--ds-delta-added, #15803d)");
+        WriteArrowMarker(svg, "arrow-removed", "var(--ds-delta-removed, #b91c1c)");
+        WriteArrowMarker(svg, "arrow-moved", "var(--ds-delta-moved, #0369a1)");
         svg.Append("</defs>");
     }
 
@@ -644,9 +668,9 @@ public static class ArchGraphReportRenderer
         foreach (var band in layout.Bands)
         {
             svg.Append(string.Create(CultureInfo.InvariantCulture,
-                $"<rect x=\"{band.X:0.#}\" y=\"{band.Y:0.#}\" width=\"{band.Width:0.#}\" height=\"{band.Height:0.#}\" rx=\"6\" fill=\"var(--ds-surface-base)\" stroke=\"var(--ds-border-default)\" stroke-width=\"1\"/>"));
+                $"<rect x=\"{band.X:0.#}\" y=\"{band.Y:0.#}\" width=\"{band.Width:0.#}\" height=\"{band.Height:0.#}\" rx=\"6\" fill=\"var(--ds-surface-base, #f7f9fb)\" stroke=\"var(--ds-border-default, #d5dde5)\" stroke-width=\"1\"/>"));
             svg.Append(string.Create(CultureInfo.InvariantCulture,
-                $"<text x=\"{band.X + 10:0.#}\" y=\"{band.Y + 17:0.#}\" fill=\"var(--ds-text-muted)\" font-family=\"ui-monospace,SFMono-Regular,Consolas,monospace\" font-size=\"10\" font-weight=\"700\">{Escape(band.Label.ToUpperInvariant())}</text>"));
+                $"<text x=\"{band.X + 10:0.#}\" y=\"{band.Y + 17:0.#}\" fill=\"var(--ds-text-muted, #6b7280)\" font-family=\"ui-monospace,SFMono-Regular,Consolas,monospace\" font-size=\"10\" font-weight=\"700\">{Escape(band.Label.ToUpperInvariant())}</text>"));
         }
 
         svg.Append("</g>");
@@ -670,9 +694,9 @@ public static class ArchGraphReportRenderer
         svg.Append(string.Create(CultureInfo.InvariantCulture,
             $"<rect x=\"{ln.X:0.#}\" y=\"{ln.Y:0.#}\" width=\"{ln.Width:0.#}\" height=\"{ln.Height:0.#}\" rx=\"4\" fill=\"{fill}\" stroke=\"{border}\" stroke-width=\"1.8\"><title>{Escape(ln.Id)}</title></rect>"));
         svg.Append(string.Create(CultureInfo.InvariantCulture,
-            $"<text x=\"{ln.X + 10:0.#}\" y=\"{ln.Y + 22:0.#}\" fill=\"var(--ds-text-primary)\" font-family=\"ui-monospace,SFMono-Regular,Consolas,monospace\" font-size=\"12\" font-weight=\"700\">{Escape(Truncate(ln.Label, 21))}</text>"));
+            $"<text x=\"{ln.X + 10:0.#}\" y=\"{ln.Y + 22:0.#}\" fill=\"var(--ds-text-primary, #18212b)\" font-family=\"ui-monospace,SFMono-Regular,Consolas,monospace\" font-size=\"12\" font-weight=\"700\">{Escape(Truncate(ln.Label, 21))}</text>"));
         svg.Append(string.Create(CultureInfo.InvariantCulture,
-            $"<text x=\"{ln.X + 10:0.#}\" y=\"{ln.Y + 39:0.#}\" fill=\"var(--ds-text-muted)\" font-family=\"ui-monospace,SFMono-Regular,Consolas,monospace\" font-size=\"9.5\">{Escape(Truncate(subtitle, 26))}</text>"));
+            $"<text x=\"{ln.X + 10:0.#}\" y=\"{ln.Y + 39:0.#}\" fill=\"var(--ds-text-muted, #6b7280)\" font-family=\"ui-monospace,SFMono-Regular,Consolas,monospace\" font-size=\"9.5\">{Escape(Truncate(subtitle, 26))}</text>"));
         if (badge is not null)
         {
             svg.Append(string.Create(CultureInfo.InvariantCulture,

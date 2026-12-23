@@ -511,15 +511,24 @@ internal static partial class RecordCommand
         }
         else if (dataset.TypeName == ArchGraphConverter.DatasetType)
         {
-            var matched = dataset.From.FirstOrDefault(kv => ArchGraphConverter.SupportedFormats.Contains(kv.Key, StringComparer.Ordinal));
-            if (matched.Key is null)
+            var matched = dataset.From
+                .Where(kv => ArchGraphConverter.SupportedFormats.Contains(kv.Key, StringComparer.Ordinal))
+                .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .ToList();
+            if (matched.Count == 0)
             {
                 problems.Add($"Dataset '{dataset.Name}' does not read from a supported converter ({string.Join(", ", ArchGraphConverter.SupportedFormats)}) for {ArchGraphConverter.DatasetType}.");
                 return null;
             }
 
-            converterName = matched.Key;
-            glob = matched.Value;
+            if (matched.Count > 1)
+            {
+                problems.Add($"Dataset '{dataset.Name}' declares multiple architecture converters ({string.Join(", ", matched.Select(kv => kv.Key))}); declare exactly one converter for {ArchGraphConverter.DatasetType}.");
+                return null;
+            }
+
+            converterName = matched[0].Key;
+            glob = matched[0].Value;
         }
         else
         {

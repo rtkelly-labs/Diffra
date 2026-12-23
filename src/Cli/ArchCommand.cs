@@ -19,10 +19,10 @@ internal static class ArchCommand
         "Usage: arch convert --format <jgf-arch|scip|depcruise|go-list> --input <file> [--target <id>] [--layers <a,b,c>] [--slice-depth <n>] [-o <file>]";
 
     private const string ViewUsage =
-        "Usage: arch view --input <file> [--format html|svg|markdown|json] [--input-format <jgf-arch|scip|depcruise|go-list>] [--layers <a,b,c>] [--slice-depth <n>] [-o <file>]";
+        "Usage: arch view --input <file> [--target <id>] [--format html|svg|markdown|json] [--input-format <jgf-arch|scip|depcruise|go-list>] [--layers <a,b,c>] [--slice-depth <n>] [-o <file>]";
 
     private const string DiffUsage =
-        "Usage: arch diff --baseline <file> --candidate <file> [--baseline-format <fmt>] [--candidate-format <fmt>] [--layers <a,b,c>] [--slice-depth <n>] [--format html|svg|markdown|comment|agent|delta] [-o <file>]";
+        "Usage: arch diff --baseline <file> --candidate <file> [--target <id>] [--baseline-format <fmt>] [--candidate-format <fmt>] [--layers <a,b,c>] [--slice-depth <n>] [--format html|svg|markdown|comment|agent|delta] [-o <file>]";
 
     public static int Run(string[] args)
     {
@@ -150,8 +150,7 @@ internal static class ArchCommand
 
             var baseBytes = ReadBounded(baselinePath);
             var candBytes = ReadBounded(candidatePath);
-            var baseline = ArchGraphConverter.ParseDocument(baseBytes, baselineFormat, target, layers, sliceDepth);
-            var candidate = ArchGraphConverter.ParseDocument(candBytes, candidateFormat, target, layers, sliceDepth);
+            var (baseline, candidate) = LoadDiffPair(baseBytes, baselineFormat, candBytes, candidateFormat, target, layers, sliceDepth);
             var diff = ArchGraphComparator.Compare(baseline, candidate);
 
             var rendered = outputFormat switch
@@ -181,6 +180,87 @@ internal static class ArchCommand
             Console.Error.WriteLine($"Arch diff failed: {exception.Message}");
             return 1;
         }
+    }
+
+    private static (ArchGraphDocument Baseline, ArchGraphDocument Candidate) LoadDiffPair(
+        byte[] baseBytes,
+        string baselineFormat,
+        byte[] candBytes,
+        string candidateFormat,
+        string? target,
+        string[]? layers,
+        int? sliceDepth)
+    {
+        var baseGraphs = LoadAllGraphs(baseBytes, baselineFormat, target, layers, sliceDepth);
+        var candGraphs = LoadAllGraphs(candBytes, candidateFormat, target, layers, sliceDepth);
+
+        if (target is not null)
+        {
+            var matchedBase = baseGraphs.FirstOrDefault(g => string.Equals(g.Id, target, StringComparison.Ordinal))
+                ?? throw new ArgumentException($"Baseline does not contain architecture graph target '{target}'.");
+            var matchedCand = candGraphs.FirstOrDefault(g => string.Equals(g.Id, target, StringComparison.Ordinal))
+                ?? throw new ArgumentException($"Candidate does not contain architecture graph target '{target}'.");
+            return (matchedBase, matchedCand);
+        }
+
+        if (baseGraphs.Count > 1 || candGraphs.Count > 1)
+        {
+            var candIds = new HashSet<string>(candGraphs.Select(g => g.Id), StringComparer.Ordinal);
+            var commonIds = baseGraphs
+                .Select(g => g.Id)
+                .Where(candIds.Contains)
+                .Order(StringComparer.Ordinal)
+                .ToList();
+
+            if (commonIds.Count == 0)
+            {
+                var baseList = string.Join(", ", baseGraphs.Select(g => g.Id).Order(StringComparer.Ordinal));
+                var candList = string.Join(", ", candGraphs.Select(g => g.Id).Order(StringComparer.Ordinal));
+                throw new ArgumentException($"Baseline targets ({baseList}) and candidate targets ({candList}) share no common target ID.");
+            }
+
+            if (commonIds.Count > 1)
+            {
+                throw new ArgumentException($"Multiple common targets found ({string.Join(", ", commonIds)}). Pass --target <id> to select one.");
+            }
+
+            var commonId = commonIds[0];
+            return (
+                baseGraphs.First(g => string.Equals(g.Id, commonId, StringComparison.Ordinal)),
+                candGraphs.First(g => string.Equals(g.Id, commonId, StringComparison.Ordinal)));
+        }
+
+        var singleBase = baseGraphs[0];
+        var singleCand = candGraphs[0];
+        if (baselineFormat == ArchGraphConverter.FormatJgfArch
+            && candidateFormat == ArchGraphConverter.FormatJgfArch
+            && !string.Equals(singleBase.Id, singleCand.Id, StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"Baseline target '{singleBase.Id}' does not match candidate target '{singleCand.Id}'.");
+        }
+
+        return (singleBase, singleCand);
+    }
+
+    private static IReadOnlyList<ArchGraphDocument> LoadAllGraphs(
+        byte[] bytes,
+        string format,
+        string? target,
+        string[]? layers,
+        int? sliceDepth)
+    {
+        if (format != ArchGraphConverter.FormatJgfArch)
+        {
+            return [ArchGraphConverter.ParseDocument(bytes, format, target, layers, sliceDepth)];
+        }
+
+        var all = ArchGraphJson.ParseJgfAll(bytes, layers);
+        if (sliceDepth is { } depth and >= 1)
+        {
+            return all.Select(g => ArchGraphConverter.ProjectDepth(g, depth)).ToList();
+        }
+
+        return all;
     }
 
     private static string RenderCurrentMarkdown(ArchGraphDocument graph)

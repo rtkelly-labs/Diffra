@@ -118,7 +118,8 @@ public sealed record RawArchEdge(
     string Relation,
     int Weight,
     bool TypeOnly,
-    IReadOnlyList<ArchEdgeEvidence> Evidence);
+    IReadOnlyList<ArchEdgeEvidence> Evidence,
+    bool EvidenceTruncated = false);
 
 /// <summary>
 /// Builds canonical <see cref="ArchGraphDocument"/> instances: computes deterministic Tarjan SCCs,
@@ -150,8 +151,13 @@ public static class ArchGraphBuilder
         ["reference", "implementation", "type_definition", "definition", "import"],
         StringComparer.Ordinal);
 
-    /// <summary>Canonical edge key: <c>&lt;source&gt;-&gt;&lt;target&gt;</c>.</summary>
-    public static string EdgeId(string source, string target) => $"{source}->{target}";
+    /// <summary>Canonical, reversible edge key: <c>&lt;source&gt;-&gt;&lt;target&gt;</c> with endpoint escaping.</summary>
+    public static string EdgeId(string source, string target) =>
+        $"{EncodeEdgeEndpoint(source)}->{EncodeEdgeEndpoint(target)}";
+
+    private static string EncodeEdgeEndpoint(string endpoint) =>
+        endpoint.Replace("%", "%25", StringComparison.Ordinal)
+                .Replace("->", "%2D%3E", StringComparison.Ordinal);
 
     /// <summary>Canonical cycle ID: <c>cycle:</c> plus first 12 lowercase hex chars of SHA-256 over sorted members joined by <c>|</c>.</summary>
     public static string CycleId(IEnumerable<string> members)
@@ -286,6 +292,11 @@ public static class ArchGraphBuilder
             }
 
             acc.AddWeight(Math.Max(1, edge.Weight));
+            if (edge.EvidenceTruncated)
+            {
+                acc.MarkEvidenceTruncated();
+            }
+
             foreach (var ev in edge.Evidence)
             {
                 ValidateEvidence(ev);
@@ -543,56 +554,71 @@ public static class ArchGraphBuilder
         var index = new Dictionary<string, int>(StringComparer.Ordinal);
         var low = new Dictionary<string, int>(StringComparer.Ordinal);
         var active = new HashSet<string>(StringComparer.Ordinal);
-        var stack = new Stack<string>();
+        var tarjanStack = new Stack<string>();
+        var callStack = new Stack<(string Node, string[] Neighbors, int NextIdx)>();
         var result = new List<IReadOnlyList<string>>();
         var counter = 0;
 
-        void Visit(string node)
+        foreach (var start in adjacency.Keys.Order(StringComparer.Ordinal))
         {
-            index[node] = counter;
-            low[node] = counter;
+            if (index.ContainsKey(start))
+            {
+                continue;
+            }
+
+            index[start] = counter;
+            low[start] = counter;
             counter++;
-            stack.Push(node);
-            active.Add(node);
+            tarjanStack.Push(start);
+            active.Add(start);
+            callStack.Push((start, [.. adjacency[start]], 0));
 
-            foreach (var next in adjacency[node])
+            while (callStack.Count > 0)
             {
-                if (!index.TryGetValue(next, out var nextIndex))
+                var (node, neighbors, nextIdx) = callStack.Pop();
+                if (nextIdx < neighbors.Length)
                 {
-                    Visit(next);
-                    low[node] = Math.Min(low[node], low[next]);
+                    callStack.Push((node, neighbors, nextIdx + 1));
+                    var next = neighbors[nextIdx];
+                    if (!index.TryGetValue(next, out var nextIndex))
+                    {
+                        index[next] = counter;
+                        low[next] = counter;
+                        counter++;
+                        tarjanStack.Push(next);
+                        active.Add(next);
+                        callStack.Push((next, [.. adjacency[next]], 0));
+                    }
+                    else if (active.Contains(next))
+                    {
+                        low[node] = Math.Min(low[node], nextIndex);
+                    }
                 }
-                else if (active.Contains(next))
+                else
                 {
-                    low[node] = Math.Min(low[node], nextIndex);
+                    if (callStack.Count > 0)
+                    {
+                        var parent = callStack.Peek().Node;
+                        low[parent] = Math.Min(low[parent], low[node]);
+                    }
+
+                    if (low[node] == index[node])
+                    {
+                        var members = new List<string>();
+                        while (tarjanStack.TryPop(out var popped))
+                        {
+                            active.Remove(popped);
+                            members.Add(popped);
+                            if (string.Equals(popped, node, StringComparison.Ordinal))
+                            {
+                                break;
+                            }
+                        }
+
+                        members.Sort(StringComparer.Ordinal);
+                        result.Add(members);
+                    }
                 }
-            }
-
-            if (low[node] != index[node])
-            {
-                return;
-            }
-
-            var members = new List<string>();
-            while (stack.TryPop(out var popped))
-            {
-                active.Remove(popped);
-                members.Add(popped);
-                if (string.Equals(popped, node, StringComparison.Ordinal))
-                {
-                    break;
-                }
-            }
-
-            members.Sort(StringComparer.Ordinal);
-            result.Add(members);
-        }
-
-        foreach (var node in adjacency.Keys.Order(StringComparer.Ordinal))
-        {
-            if (!index.ContainsKey(node))
-            {
-                Visit(node);
             }
         }
 
@@ -606,6 +632,7 @@ public static class ArchGraphBuilder
         public string Relation { get; private set; } = relation;
         public bool TypeOnly { get; private set; } = typeOnly;
         public int Weight { get; private set; }
+        public bool EvidenceTruncated { get; private set; }
         private readonly List<ArchEdgeEvidence> _evidence = [];
 
         public void MergeRelation(string otherRelation, bool otherTypeOnly)
@@ -623,6 +650,8 @@ public static class ArchGraphBuilder
 
         public void AddWeight(int amount) => Weight += amount;
 
+        public void MarkEvidenceTruncated() => EvidenceTruncated = true;
+
         public void AddEvidence(ArchEdgeEvidence item) => _evidence.Add(item);
 
         public (IReadOnlyList<ArchEdgeEvidence> Items, bool Truncated) FinalizeEvidence(int cap)
@@ -639,7 +668,7 @@ public static class ArchGraphBuilder
 
             if (ordered.Count <= cap)
             {
-                return (ordered, false);
+                return (ordered, EvidenceTruncated);
             }
 
             return (ordered.Take(cap).ToArray(), true);
@@ -1004,7 +1033,8 @@ public static class ArchGraphJson
             var edgeMeta = RequireObject(edgeObj, "metadata");
             RequireOnlyProperties(edgeMeta, "weight", "layerRelation", "sameFeatureSlice", "cyclic", "typeOnly", "evidence", "evidenceTruncated");
             var weight = RequirePositiveInt(edgeMeta, "weight");
-            var typeOnly = edgeMeta.TryGetProperty("typeOnly", out var typeOnlyEl) && typeOnlyEl.ValueKind == JsonValueKind.True;
+            var typeOnly = OptionalBool(edgeMeta, "typeOnly");
+            var evidenceTruncated = OptionalBool(edgeMeta, "evidenceTruncated");
             var evidenceList = new List<ArchEdgeEvidence>();
             if (edgeMeta.TryGetProperty("evidence", out var evidenceArr))
             {
@@ -1044,7 +1074,7 @@ public static class ArchGraphJson
                 }
             }
 
-            rawEdges.Add(new RawArchEdge(source, target, relation, weight, typeOnly, evidenceList));
+            rawEdges.Add(new RawArchEdge(source, target, relation, weight, typeOnly, evidenceList, evidenceTruncated));
         }
 
         return ArchGraphBuilder.Build(id, label, repo, commit, analyzer, granularity, layers, rawNodes, rawEdges, warnings);
@@ -1307,6 +1337,21 @@ public static class ArchGraphJson
         }
 
         return value.GetString();
+    }
+
+    private static bool OptionalBool(JsonElement parent, string name)
+    {
+        if (!parent.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return false;
+        }
+
+        if (value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            throw new JsonException($"Property '{name}' must be a boolean.");
+        }
+
+        return value.ValueKind == JsonValueKind.True;
     }
 
     private static int OptionalNonNegativeInt(JsonElement parent, string name)

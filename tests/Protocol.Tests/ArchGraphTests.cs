@@ -27,6 +27,12 @@ public static class ArchGraphTests
         ComputesDeterministicLayeredLayoutWithPinnedBands();
         RendersCurrentStateAndDiffOverlayHtmlSvgMarkdownCommentAndAgent();
         RecordsArchGraphViaConverterAndRejectsLinks();
+        PreservesEvidenceTruncationAndUnambiguousEdgeIds();
+        HandlesDeepAcyclicGraphsWithoutStackOverflow();
+        DetectsSliceAndSummaryAndStructuralEdgeChanges();
+        FlagsNewlyUpwardModifiedEdgesAndProvidesSvgFallbacks();
+        HandlesDepCruiseEdgeCasesScipGrammarAndMixedLayerFolds();
+        RejectsIncompatibleCommitsAndAmbiguousTargetsAndSymlinkOverwrite();
         Console.WriteLine("PASS architecture graph protocol, converters, diffs and reports");
     }
 
@@ -187,10 +193,10 @@ public static class ArchGraphTests
         Equal("compiler-module", graph.Analyzer.Resolution);
         Equal(3, graph.Summary.NodeCount);
         Equal(2, graph.Summary.EdgeCount);
-        var typeEdge = graph.Edges.Single(e => e.Target == "web/archModel");
+        var typeEdge = graph.Edges.Single(e => e.Target == "web/archModel.ts");
         Equal("type-only", typeEdge.Relation);
         Equal(true, typeEdge.TypeOnly);
-        var runtimeEdge = graph.Edges.Single(e => e.Target == "web/opsApi");
+        var runtimeEdge = graph.Edges.Single(e => e.Target == "web/opsApi.ts");
         Equal("import", runtimeEdge.Relation);
         Equal(false, runtimeEdge.TypeOnly);
     }
@@ -322,6 +328,345 @@ public static class ArchGraphTests
         {
             Directory.Delete(tempDir, recursive: true);
         }
+    }
+
+    private static void PreservesEvidenceTruncationAndUnambiguousEdgeIds()
+    {
+        // Unambiguous EdgeId encoding prevents ("A->B","C") and ("A","B->C") from colliding.
+        var id1 = ArchGraphBuilder.EdgeId("A->B", "C");
+        var id2 = ArchGraphBuilder.EdgeId("A", "B->C");
+        True(id1 != id2, "distinct endpoint pairs must produce distinct EdgeIds");
+        Equal("Core.A->Core.B", ArchGraphBuilder.EdgeId("Core.A", "Core.B"));
+
+        var analyzer = new ArchAnalyzer("test", "test", null, "CSharp", "il-symbol");
+        var manyEvidence = Enumerable.Range(1, 25)
+            .Select(i => new ArchEdgeEvidence("src/A.cs", i, $"A.S{i}", "B.T", ["ReadAccess"], "reference"))
+            .ToArray();
+        RawArchEdge[] edges =
+        [
+            new("A->B", "C", "symbol", 1, false, []),
+            new("A", "B->C", "symbol", 2, false, []),
+            new("X", "Y", "symbol", 25, false, manyEvidence),
+        ];
+
+        var graph = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", null, [], edges);
+        Equal(3, graph.Summary.EdgeCount);
+        var xy = graph.Edges.Single(e => e.Source == "X" && e.Target == "Y");
+        Equal(20, xy.Evidence.Count);
+        Equal(true, xy.EvidenceTruncated);
+
+        // Round-trip through JGF retains evidenceTruncated=true.
+        var jgf1 = ArchGraphJson.SerializeJgf(graph);
+        var reparsed = ArchGraphJson.ParseJgf(jgf1);
+        Equal(true, reparsed.Edges.Single(e => e.Source == "X").EvidenceTruncated);
+        Equal(Encoding.UTF8.GetString(jgf1), Encoding.UTF8.GetString(ArchGraphJson.SerializeJgf(reparsed)));
+    }
+
+    private static void HandlesDeepAcyclicGraphsWithoutStackOverflow()
+    {
+        const int depth = 2500;
+        var analyzer = new ArchAnalyzer("test", "test", null, "Go", "compiler-package");
+        var edges = Enumerable.Range(0, depth - 1)
+            .Select(i => new RawArchEdge($"N{i:D4}", $"N{i + 1:D4}", "import", 1, false, []))
+            .ToArray();
+
+        var graph = ArchGraphBuilder.Build("deep", "deep", null, null, analyzer, "package", null, [], edges);
+        Equal(depth, graph.Summary.NodeCount);
+        Equal(depth - 1, graph.Summary.EdgeCount);
+        Equal(0, graph.Summary.CycleCount);
+
+        var nodes = graph.Nodes.ToDictionary(kv => kv.Key, kv => (kv.Value.Label, kv.Value.Layer), StringComparer.Ordinal);
+        var layoutEdges = graph.Edges.Select(e => (e.Id, e.Source, e.Target)).ToList();
+        var layout = ArchGraphLayout.Compute([], nodes, layoutEdges);
+        Equal(depth, layout.Bands.Count);
+        Equal(depth, layout.Nodes.Count);
+    }
+
+    private static void DetectsSliceAndSummaryAndStructuralEdgeChanges()
+    {
+        var analyzer = new ArchAnalyzer("test", "test", null, "CSharp", "il-symbol");
+        string[] layers = ["features", "leaves"];
+
+        // 1. Existing edge becomes cross-feature when one node changes slice.
+        var baseSlice = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", layers,
+            [
+                new("Feat.A", "A", "namespace", "CSharp", Layer: "features", Slice: "S1"),
+                new("Feat.B", "B", "namespace", "CSharp", Layer: "features", Slice: "S1"),
+            ],
+            [new("Feat.A", "Feat.B", "symbol", 1, false, [])]);
+        var candSlice = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", layers,
+            [
+                new("Feat.A", "A", "namespace", "CSharp", Layer: "features", Slice: "S1"),
+                new("Feat.B", "B", "namespace", "CSharp", Layer: "features", Slice: "S2"),
+            ],
+            [new("Feat.A", "Feat.B", "symbol", 1, false, [])]);
+
+        var sliceDiff = ArchGraphComparator.Compare(baseSlice, candSlice);
+        Equal("changed", sliceDiff.Status);
+        Equal(1, sliceDiff.EdgeDiffs.Count);
+        Equal("modified", sliceDiff.EdgeDiffs[0].Change);
+        Equal("feature-cross", sliceDiff.EdgeDiffs[0].Classification);
+
+        // 2. Summary-only change (declaring a layer makes unassignedNodeCount go 0 -> 1).
+        var noLayers = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", null,
+            [new("Loose", "Loose", "namespace", "CSharp")], []);
+        var withLayers = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", ["domain"],
+            [new("Loose", "Loose", "namespace", "CSharp")], []);
+        var summaryOnlyDiff = ArchGraphComparator.Compare(noLayers, withLayers);
+        Equal("changed", summaryOnlyDiff.Status);
+        var summaryDelta = ArchGraphComparator.ToDeltaV1Bytes(
+            summaryOnlyDiff,
+            "sha256:" + new string('a', 64),
+            "sha256:" + new string('b', 64),
+            "sha256:" + new string('c', 64));
+        DocumentIdentity.Verify("delta", summaryDelta);
+
+        // 3. Structural relation change at identical weight appears in Delta JSON.
+        var impBase = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", null,
+            [], [new("A", "B", "import", 1, false, [])]);
+        var projCand = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", null,
+            [], [new("A", "B", "project-ref", 1, false, [])]);
+        var relDiff = ArchGraphComparator.Compare(impBase, projCand);
+        var relDeltaText = Encoding.UTF8.GetString(ArchGraphComparator.ToDeltaV1Bytes(
+            relDiff,
+            "sha256:" + new string('a', 64),
+            "sha256:" + new string('b', 64),
+            "sha256:" + new string('c', 64)));
+        True(relDeltaText.Contains("\"relationBefore\":\"import\"", StringComparison.Ordinal), "delta includes relationBefore");
+        True(relDeltaText.Contains("\"relationAfter\":\"project-ref\"", StringComparison.Ordinal), "delta includes relationAfter");
+    }
+
+    private static void FlagsNewlyUpwardModifiedEdgesAndProvidesSvgFallbacks()
+    {
+        var analyzer = new ArchAnalyzer("test", "test", null, "CSharp", "il-symbol");
+        var baseGraph = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", ["app", "core"],
+            [
+                new("A", "A", "namespace", "CSharp", Layer: "app"),
+                new("B", "B", "namespace", "CSharp", Layer: "core"),
+            ],
+            [new("A", "B", "symbol", 1, false, [])]);
+        var candGraph = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", ["core", "app"],
+            [
+                new("A", "A", "namespace", "CSharp", Layer: "app"),
+                new("B", "B", "namespace", "CSharp", Layer: "core"),
+            ],
+            [new("A", "B", "symbol", 1, false, [])]);
+
+        var diff = ArchGraphComparator.Compare(baseGraph, candGraph);
+        var html = ArchGraphReportRenderer.RenderDiffHtml(diff);
+        True(html.Contains("verdict-danger", StringComparison.Ordinal), "newly upward modified edge triggers danger headline");
+        True(ArchGraphReportRenderer.RenderDiffComment(diff).Contains("### Needs action", StringComparison.Ordinal), "newly upward modified edge escalates comment");
+        True(ArchGraphReportRenderer.RenderDiffAgent(diff).Contains("attention: act", StringComparison.Ordinal), "newly upward modified edge escalates agent");
+
+        // Standalone SVGs must include fallback colors on every var(--ds-...) reference.
+        foreach (var svg in new[] { ArchGraphReportRenderer.RenderCurrentSvg(candGraph), ArchGraphReportRenderer.RenderDiffOverlaySvg(diff) })
+        {
+            var idx = 0;
+            while ((idx = svg.IndexOf("var(--ds-", idx, StringComparison.Ordinal)) >= 0)
+            {
+                var close = svg.IndexOf(')', idx);
+                True(close > idx && svg[idx..close].Contains(',', StringComparison.Ordinal), $"SVG CSS variable lacks fallback: {svg[idx..Math.Min(svg.Length, idx + 40)]}");
+                idx = close + 1;
+            }
+        }
+    }
+
+    private static void HandlesDepCruiseEdgeCasesScipGrammarAndMixedLayerFolds()
+    {
+        // 1. depcruise: same-stem files, hidden dirs, ./ prefix, and ../ external traversal rejection.
+        const string depJson = """
+            {
+              "modules": [
+                {
+                  "source": "./src/a.ts",
+                  "dependencies": [
+                    { "resolved": "./src/a.js", "module": "./a.js" },
+                    { "resolved": "../outside/leak.ts", "module": "../../outside/leak" },
+                    { "resolved": ".storybook/config.ts", "module": "../.storybook/config" }
+                  ]
+                },
+                { "source": "src/a.js", "dependencies": [] },
+                { "source": ".storybook/config.ts", "dependencies": [] },
+                { "source": "../outside/leak.ts", "dependencies": [] }
+              ]
+            }
+            """;
+        var depGraph = ArchGraphConverter.ConvertDepCruise(Encoding.UTF8.GetBytes(depJson));
+        Equal(3, depGraph.Summary.NodeCount);
+        True(depGraph.Nodes.ContainsKey("src/a.ts"), "keeps .ts extension in ID");
+        True(depGraph.Nodes.ContainsKey("src/a.js"), "keeps .js extension in ID");
+        True(depGraph.Nodes.ContainsKey(".storybook/config.ts"), "preserves leading dot in hidden directory");
+        True(!depGraph.Nodes.ContainsKey("outside/leak.ts"), "does not rewrite ../outside to local path");
+        True(depGraph.Edges.Any(e => e.Source == "src/a.ts" && e.Target == "src/a.js"), "preserves edge between same-stem files");
+
+        // 2. SCIP grammar: double-space package name and backtick-quoted slash.
+        var toolInfo = WriteStringField(1, "scip-ts");
+        var metadata = WriteBytesField(2, toolInfo);
+        var sym1 = "scip-ts npm My  Package 1.0 `pkg/sub`/ns/Foo#";
+        var sym2 = "scip-ts npm My  Package 1.0 other/`a/b`#";
+        var doc1 = Concat(
+            WriteStringField(1, "src/foo.ts"),
+            WriteBytesField(2, Concat(WriteStringField(2, sym1), WriteVarintField(3, ScipProtobufReader.RoleDefinition))),
+            WriteBytesField(2, Concat(WriteStringField(2, sym2), WriteVarintField(3, ScipProtobufReader.RoleReadAccess))),
+            WriteBytesField(3, WriteStringField(1, sym1)),
+            WriteStringField(4, "TypeScript"));
+        var doc2 = Concat(
+            WriteStringField(1, "src/bar.ts"),
+            WriteBytesField(2, Concat(WriteStringField(2, sym2), WriteVarintField(3, ScipProtobufReader.RoleDefinition))),
+            WriteBytesField(3, WriteStringField(1, sym2)),
+            WriteStringField(4, "TypeScript"));
+        var scipGraph = ArchGraphConverter.ConvertScip(Concat(WriteBytesField(1, metadata), WriteBytesField(2, doc1), WriteBytesField(2, doc2)));
+        True(scipGraph.Nodes.ContainsKey("pkg/sub.ns"), "preserves slash inside backtick namespace and parses escaped package space");
+        True(scipGraph.Nodes.ContainsKey("other"), "does not split slash inside backtick-quoted type descriptor");
+
+        // 3. ProjectDepth: mixed layers fold to unassigned (null), uniform layers keep layer.
+        var analyzer = new ArchAnalyzer("test", "test", null, "CSharp", "il-symbol");
+        var fine = ArchGraphBuilder.Build("t", "t", null, null, analyzer, "namespace", ["app", "data"],
+            [
+                new("Core.Api", "Api", "namespace", "CSharp", Layer: "app"),
+                new("Core.Store", "Store", "namespace", "CSharp", Layer: "data"),
+                new("Shared.One", "One", "namespace", "CSharp", Layer: "data"),
+                new("Shared.Two", "Two", "namespace", "CSharp", Layer: "data"),
+            ],
+            []);
+        var coarse = ArchGraphConverter.ProjectDepth(fine, depth: 1);
+        True(coarse.Nodes["Core"].Layer is null, "mixed-layer fold must become unassigned");
+        Equal("data", coarse.Nodes["Shared"].Layer);
+    }
+
+    private static void RejectsIncompatibleCommitsAndAmbiguousTargetsAndSymlinkOverwrite()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "diffra-arch-cli-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var analyzer = new ArchAnalyzer("test", "test", null, "CSharp", "il-symbol");
+            var g1 = ArchGraphBuilder.Build("api", "api", null, new string('a', 40), analyzer, "namespace", null,
+                [new("A", "A", "namespace", "CSharp")], []);
+            var g2 = ArchGraphBuilder.Build("worker", "worker", null, new string('b', 40), analyzer, "namespace", null,
+                [new("W", "W", "namespace", "CSharp")], []);
+
+            // 1. Merging JGF shards with different commits is rejected.
+            File.WriteAllBytes(Path.Combine(tempDir, "s1.json"), ArchGraphJson.SerializeJgf(g1));
+            File.WriteAllBytes(Path.Combine(tempDir, "s2.json"), ArchGraphJson.SerializeJgf(g2));
+            var merged = ArchGraphConverter.Read(tempDir, ArchGraphConverter.FormatJgfArch, "s*.json", maximumKeys: null);
+            True(merged.Data is null && merged.Problems.Any(p => p.Contains("different commits", StringComparison.OrdinalIgnoreCase)),
+                "different-commit shards must be rejected");
+
+            // 2. CLI arch diff rejects mismatched / ambiguous bundle targets unless --target resolves them.
+            var g2SameCommit = ArchGraphBuilder.Build("worker", "worker", null, new string('a', 40), analyzer, "namespace", null,
+                [new("W", "W", "namespace", "CSharp")], []);
+            var bundleA = Path.Combine(tempDir, "bundle-a.json");
+            var bundleB = Path.Combine(tempDir, "bundle-b.json");
+            File.WriteAllBytes(bundleA, ArchGraphJson.SerializeJgfBundle([g1, g2SameCommit]));
+            File.WriteAllBytes(bundleB, ArchGraphJson.SerializeJgfBundle([g1, g2SameCommit]));
+
+            var cliDll = FindCliDll();
+            var (ambigExit, _, ambigErr) = RunCli(cliDll, "arch", "diff", "--baseline", bundleA, "--candidate", bundleB, "--format", "markdown");
+            Equal(2, ambigExit);
+            True(ambigErr.Contains("--target", StringComparison.Ordinal), "ambiguous bundle diff asks for --target");
+
+            var (targetedExit, targetedOut, _) = RunCli(cliDll, "arch", "diff", "--baseline", bundleA, "--candidate", bundleB, "--target", "worker", "--format", "markdown");
+            Equal(0, targetedExit);
+            True(targetedOut.Contains("worker", StringComparison.Ordinal), "explicit --target succeeds");
+
+            var (mismatchExit, _, _) = RunCli(cliDll, "arch", "diff", "--baseline", Path.Combine(tempDir, "s1.json"), "--candidate", Path.Combine(tempDir, "s2.json"), "--format", "markdown");
+            Equal(2, mismatchExit);
+
+            // 3. Symlink directory alias cannot overwrite input file.
+            var inputsDir = Path.Combine(tempDir, "inputs");
+            var linksDir = Path.Combine(tempDir, "links");
+            Directory.CreateDirectory(inputsDir);
+            var inputGraph = Path.Combine(inputsDir, "graph.json");
+            File.WriteAllBytes(inputGraph, ArchGraphJson.SerializeJgf(g1));
+            var symlinkCreated = false;
+            try
+            {
+                Directory.CreateSymbolicLink(linksDir, inputsDir);
+                symlinkCreated = true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+            {
+                // Skip symlink assertion on environments without symlink privileges.
+            }
+
+            if (symlinkCreated)
+            {
+                var aliasedOut = Path.Combine(linksDir, "graph.json");
+                var (aliasExit, _, aliasErr) = RunCli(cliDll, "arch", "convert", "--format", "jgf-arch", "--input", inputGraph, "-o", aliasedOut);
+                Equal(2, aliasExit);
+                True(aliasErr.Contains("overwrite", StringComparison.OrdinalIgnoreCase), "symlink-aliased output refuses to overwrite input");
+            }
+
+            // 4. diffra record rejects ambiguous multi-converter from: config for diffra/arch-graph@1.
+            var repoDir = Path.Combine(tempDir, "repo");
+            Directory.CreateDirectory(Path.Combine(repoDir, ".git"));
+            File.WriteAllBytes(Path.Combine(repoDir, "arch.json"), ArchGraphJson.SerializeJgf(g1));
+            var rootFile = Path.Combine(repoDir, "diffra.yaml");
+            File.WriteAllText(rootFile, """
+                schema: https://diffra.net/schemas/root-file-v1.schema.json
+                datasets:
+                  arch:
+                    type: diffra/arch-graph@1
+                    from:
+                      scip: index.scip
+                      jgf-arch: arch.json
+                projects:
+                  app:
+                    datasets: { arch: null }
+                """);
+            var runDir = Path.Combine(repoDir, "run");
+            var (recExit, recOut, _) = RunCliInDir(cliDll, repoDir,
+                "record", "--name", "arch", "--from", "arch.json",
+                "--project", "app", "--commit", new string('a', 40), "--job", "ci",
+                "--root-file", rootFile, "--run-dir", runDir, "--json");
+            Equal(0, recExit);
+            True(recOut.Contains("\"status\":\"rejected\"", StringComparison.Ordinal), "ambiguous converter config records rejected entry");
+            True(recOut.Contains("multiple architecture converters", StringComparison.OrdinalIgnoreCase), "rejection explains multiple converters");
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    private static string FindCliDll()
+    {
+        var baseDir = AppContext.BaseDirectory;
+        var config = baseDir.Contains("Release", StringComparison.OrdinalIgnoreCase) ? "Release" : "Debug";
+        var dir = new DirectoryInfo(baseDir);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Diffra.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        var root = dir?.FullName ?? throw new InvalidOperationException("Could not locate Diffra.slnx.");
+        return Path.Combine(root, "src", "Cli", "bin", config, "net10.0", "Diffra.Cli.dll");
+    }
+
+    private static (int ExitCode, string StdOut, string StdErr) RunCli(string cliDll, params string[] args) =>
+        RunCliInDir(cliDll, Directory.GetCurrentDirectory(), args);
+
+    private static (int ExitCode, string StdOut, string StdErr) RunCliInDir(string cliDll, string workingDir, params string[] args)
+    {
+        var psi = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = workingDir,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        psi.ArgumentList.Add(cliDll);
+        foreach (var arg in args)
+        {
+            psi.ArgumentList.Add(arg);
+        }
+
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start CLI process.");
+        var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+        var stderrTask = proc.StandardError.ReadToEndAsync();
+        proc.WaitForExit();
+        return (proc.ExitCode, stdoutTask.GetAwaiter().GetResult(), stderrTask.GetAwaiter().GetResult());
     }
 
     private static ArchGraphDocument BuildSampleGraph(bool withCycle, bool withUpward, bool withFeatureCross)

@@ -132,32 +132,8 @@ public static class CollectTests
 
     private static (int ExitCode, string Error) RunCli(params string[] arguments)
     {
-        var repositoryRoot = FindRepositoryRoot();
-        var cliAssembly = Path.Combine(repositoryRoot, "src", "Cli", "bin", "Release", "net10.0", "Diffra.Cli.dll");
-        if (!File.Exists(cliAssembly))
-        {
-            throw new FileNotFoundException("Build Diffra.slnx before running CollectTests.", cliAssembly);
-        }
-
-        var startInfo = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = repositoryRoot,
-        };
-        startInfo.ArgumentList.Add(cliAssembly);
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Could not start the Diffra CLI process.");
-        var error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        return (process.ExitCode, error);
+        var (exitCode, _, error) = CliRunner.Run(CliRunner.RepositoryRoot(), new Dictionary<string, string>(), arguments);
+        return (exitCode, error);
     }
 
     private static string FindRepositoryRoot()

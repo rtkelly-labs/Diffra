@@ -219,6 +219,19 @@ across all Protocol source, and high-iteration property checks at 100,000 iterat
 All results aggregate into a machine-readable `deep-summary.json` artifact, whose top-level
 `passed` field is the verdict.
 
+**Mutation testing** breaks one small thing in the code at a time and runs the tests that reach it.
+A break that no test notices is a gap in the tests. It runs in two places:
+
+- `deep.yml` tests all of Protocol and holds the floors.
+- `mutation-changed.yml` tests the lines a pull request changes and lists what survived. It never
+  judges them and is not a required check, so it is not part of the shallow tier.
+
+Both run `tests/Protocol.Tests.Stryker`, which has the unit tests' checks but calls the CLI in its own
+process. A separate CLI process loads a protocol library without the breaks, so it adds seconds to
+every mutant and catches none. What only processes can show stays in `tests/Protocol.Tests`: the
+dogfood pipeline, the external script, the review server and the speed of a large merge. A suite
+missing from the mutation run fails it.
+
 Nightly, release (`workflow_call`) and default manual runs are strict: every fuzz target runs
 for at least the strict floor (`STRICT_FUZZ_FLOOR_SECONDS`, 1800 s per target), and the summary
 fails if any target or any of the budget is missing. Only a manual dispatch with `strict`

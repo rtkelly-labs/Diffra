@@ -574,47 +574,8 @@ public static class RecordCommandTests
         }
     }
 
-    internal static (int ExitCode, string Output, string Error) RunCli(string workingDirectory, Dictionary<string, string> environment, params string[] arguments)
-    {
-        // The CLI built in the same configuration as these tests.
-        var configuration = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)).Parent?.Name ?? "Debug";
-        var cliAssembly = Path.Combine(FindRepositoryRoot(), "src", "Cli", "bin", configuration, "net10.0", "Diffra.Cli.dll");
-        if (!File.Exists(cliAssembly))
-        {
-            throw new FileNotFoundException("Build Diffra.slnx before running RecordCommandTests.", cliAssembly);
-        }
-
-        var startInfo = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = workingDirectory,
-        };
-        foreach (var name in startInfo.Environment.Keys.Where(name => name.StartsWith("DIFFRA_", StringComparison.Ordinal)).ToList())
-        {
-            startInfo.Environment.Remove(name);
-        }
-
-        foreach (var (name, value) in environment)
-        {
-            startInfo.Environment[name] = value;
-        }
-
-        startInfo.ArgumentList.Add(cliAssembly);
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Could not start the Diffra CLI process.");
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        return (process.ExitCode, output.Result, error);
-    }
+    internal static (int ExitCode, string Output, string Error) RunCli(string workingDirectory, Dictionary<string, string> environment, params string[] arguments) =>
+        CliRunner.Run(workingDirectory, environment, arguments);
 
     private static T Single<T>(IEnumerable<T> items)
     {

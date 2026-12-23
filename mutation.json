@@ -1,0 +1,10 @@
+{
+  "projects": [
+    {
+      "name": "protocol",
+      "project": "src/Protocol/Diffra.Protocol.csproj",
+      "tests": "tests/Protocol.Tests.Stryker",
+      "areas": {}
+    }
+  ]
+}

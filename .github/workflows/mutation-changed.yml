@@ -1,0 +1,25 @@
+name: mutation of changed lines
+
+# Would the tests notice if the lines this pull request changes were wrong? Report only: survivors are listed for the
+# reviewer, and this is not a required check. deep.yml tests all of Protocol every night and holds the floors.
+# https://github.com/rtkelly-labs/foundations/blob/82a8ecf8a16a195ceb9a65d5f0f918148daa85db/docs/mutation.md
+
+on:
+  pull_request:
+    paths:
+      - 'src/Protocol/**/*.cs'
+
+permissions: {}
+
+concurrency:
+  group: mutation-changed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    permissions:
+      contents: read
+    uses: rtkelly-labs/foundations/.github/workflows/mutation.yml@82a8ecf8a16a195ceb9a65d5f0f918148daa85db
+    with:
+      foundations-ref: 82a8ecf8a16a195ceb9a65d5f0f918148daa85db
+      timeout-minutes: 30

@@ -536,7 +536,7 @@ internal static class MergeCommand
             return;
         }
 
-        using var stream = Console.OpenStandardOutput();
+        using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, WriterOptions))
         {
             writer.WriteStartObject();
@@ -583,7 +583,7 @@ internal static class MergeCommand
             writer.WriteEndObject();
         }
 
-        stream.Write("\n"u8);
+        Console.Write(Encoding.UTF8.GetString(stream.ToArray()) + "\n");
     }
 
     // Control characters, and the Unicode line and paragraph separators, written as \uXXXX.

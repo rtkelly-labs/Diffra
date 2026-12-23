@@ -44,7 +44,12 @@ public static class MergeCommandTests
         ReadsEachFolderAndEachContentOnce();
         LimitsWhatItReports();
         EscapesControlCharactersInTheReport();
-        MergesManyJobsQuickly();
+        if (CliRunner.InProcess is null)
+        {
+            // About speed, and two seconds long, which every mutant's run would pay.
+            MergesManyJobsQuickly();
+        }
+
         SurvivesHostileEntriesFiles();
         KeepsOneCopyOfAJobAttempt();
         MergesFilesThatAreNotCopies();

@@ -17,7 +17,7 @@ strength with Diffra.
 - **Folded into deep tier (formerly standalone workflows):**
   - fuzzing (`tests/Protocol.Fuzz`, 30 minutes per target by default);
   - mutation testing (Stryker across all of Protocol with 57 floor, and break threshold 80 on Comparison and Assessment).
-  - standalone `fuzz.yml` and `mutation.yml` are retired so PRs stay strictly shallow.
+  - standalone `fuzz.yml` and `mutation.yml` are retired so PRs stay strictly shallow. `mutation-changed.yml` reports on a PR's changed Protocol lines, and is not a required check.
 - **Gaps:**
   1. Everything runs on ubuntu-latest. The macOS and Windows archives ship without being tested on those systems.
   2. `release.yml` runs only the unit tests. A tag can ship without fuzzing, mutation or property tests having passed on that commit.

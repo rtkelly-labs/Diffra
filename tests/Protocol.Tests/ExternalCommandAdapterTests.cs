@@ -9,13 +9,19 @@ public static class ExternalCommandAdapterTests
     public static void RunAll()
     {
         ExternalCommandAdapterAndCrossEcosystemParity().GetAwaiter().GetResult();
+        RunShellCommands();
+        Console.WriteLine("PASS external command adapter");
+    }
+
+    /// <summary>Every check but the one that builds and runs a C# script.</summary>
+    internal static void RunShellCommands()
+    {
         ExternalCommandAdapterRejectsInvalidPayloads().GetAwaiter().GetResult();
         ExternalCommandAdapterEmitsOpaqueEvidenceWithoutValidator().GetAwaiter().GetResult();
         ExternalCommandAdapterHashesInvocationConfig().GetAwaiter().GetResult();
         ExternalCommandAdapterBoundsOutputFile().GetAwaiter().GetResult();
         ExternalCommandAdapterKillsChildOnOutputOverflow().GetAwaiter().GetResult();
         ExternalCommandAdapterKillsChildOnCallerCancellation().GetAwaiter().GetResult();
-        Console.WriteLine("PASS external command adapter");
     }
 
     private static async Task ExternalCommandAdapterAndCrossEcosystemParity()

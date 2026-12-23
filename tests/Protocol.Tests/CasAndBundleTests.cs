@@ -401,29 +401,8 @@ public static class CasAndBundleTests
         True(cas.Contains(digest), "Imported CAS store must contain the artifact digest.");
     }
 
-    private static (int ExitCode, string StandardOutput, string StandardError) RunCli(string command, params string[] args)
-    {
-        var repoRoot = FindRepositoryRoot();
-        var configuration = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)).Parent?.Name ?? "Release";
-        var cli = Path.Combine(repoRoot, "src", "Cli", "bin", configuration, "net10.0", "Diffra.Cli.dll");
-        if (!File.Exists(cli)) throw new FileNotFoundException("Build the CLI before running CasAndBundleTests.", cli);
-
-        var start = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = repoRoot,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        start.ArgumentList.Add(cli);
-        start.ArgumentList.Add(command);
-        foreach (var arg in args) start.ArgumentList.Add(arg);
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start CLI.");
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        return (process.ExitCode, stdout, stderr);
-    }
+    private static (int ExitCode, string StandardOutput, string StandardError) RunCli(string command, params string[] args) =>
+        CliRunner.Run(CliRunner.RepositoryRoot(), new Dictionary<string, string>(), [command, .. args]);
 
     private static string FindRepositoryRoot()
     {

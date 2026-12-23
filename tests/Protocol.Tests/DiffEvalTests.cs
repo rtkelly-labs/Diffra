@@ -270,29 +270,8 @@ public static class DiffEvalTests
         return (assessment.RootElement.GetProperty("id").GetString()!, assessment.RootElement.GetProperty("deltaId").GetString()!);
     }
 
-    private static (int ExitCode, string StandardOutput, string StandardError) RunCli(string command, params string[] args)
-    {
-        var root = FindRepositoryRoot();
-        var configuration = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)).Parent?.Name ?? "Debug";
-        var cli = Path.Combine(root, "src", "Cli", "bin", configuration, "net10.0", "Diffra.Cli.dll");
-        if (!File.Exists(cli)) throw new FileNotFoundException("Build the CLI before running DiffEvalTests.", cli);
-
-        var start = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = root,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        start.ArgumentList.Add(cli);
-        start.ArgumentList.Add(command);
-        foreach (var arg in args) start.ArgumentList.Add(arg);
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the Diffra CLI process.");
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        return (process.ExitCode, stdout, stderr);
-    }
+    private static (int ExitCode, string StandardOutput, string StandardError) RunCli(string command, params string[] args) =>
+        CliRunner.Run(CliRunner.RepositoryRoot(), new Dictionary<string, string>(), [command, .. args]);
 
     private static string FindRepositoryRoot()
     {

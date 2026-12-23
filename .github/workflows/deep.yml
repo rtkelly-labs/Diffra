@@ -668,7 +668,7 @@ jobs:
           echo "BASELINE_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
 
       - name: Install Stryker.NET
-        run: dotnet tool install dotnet-stryker --version 5.0.0 --tool-path "$RUNNER_TEMP/stryker"
+        run: dotnet tool install dotnet-stryker --version 5.1.0 --tool-path "$RUNNER_TEMP/stryker"
 
       # Full Protocol mutation floor is measured at 57.21% (threshold 57), ratcheting upward over time.
       - name: Run Stryker across all of Protocol

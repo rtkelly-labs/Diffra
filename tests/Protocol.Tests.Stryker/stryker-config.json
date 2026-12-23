@@ -1,0 +1,8 @@
+{
+  "stryker-config": {
+    "project": "Diffra.Protocol.csproj",
+    "configuration": "Release",
+    "break-on-initial-test-failure": true,
+    "reporters": ["json"]
+  }
+}

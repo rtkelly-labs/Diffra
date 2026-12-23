@@ -20,6 +20,7 @@ preserves the original design handover and no longer describes the design.
 - Use the SDK pinned in `global.json`.
 - Build with `dotnet build Diffra.slnx --configuration Release`.
 - Run the protocol checks with `dotnet run --project tests/Protocol.Tests/Protocol.Tests.csproj --configuration Release`.
+- A new suite in `tests/Protocol.Tests` also needs a fact in `tests/Protocol.Tests.Stryker/SuiteFacts.cs`, for mutation testing.
 - Run Diffra's self-evaluation pipeline with `dotnet run scripts/RunDogfood.cs`.
 - Keep protocol code and schemas generic; Parquet.SourceGenerator is an adopter, not a dependency.
 

@@ -93,11 +93,13 @@ Nothing posts the comment yet. `bundle` moves evidence through a content-address
 its cross-references, which `diffra record` uses; `diffra merge` reads the `fail-on`
 setting and fails the step on a required dataset not collected when it is `warn`, and on one
 recorded as failed when it is `fail` or `warn`; and `diffra record` records a number given with `--value`, or a skipped or failed dataset,
-checked against the root file, and `diffra merge` merges the entries files of every job,
+checked against the root file, keeping the job's entries file within the size `diffra merge`
+reads by saving an entry that would cross it as a rejected entry instead, and `diffra merge`
+merges the entries files of every job,
 reporting every disagreement in values or statuses, naming each job involved, and listing the
 planned datasets no job collected. Nothing yet carries the jobs' files to a collecting job or
-writes the merged entries to history. Two dataset types have built-in converters: `diffra/size@1` (`files`, with which `record` reads the files a dataset's `from` names and records each file's length and the total), and `diffra/arch-graph@1` (`jgf-arch`, `scip`, `depcruise` and `go-list`, which normalize module dependency graphs into a JGF v2.1 + SCIP profile with deterministic Tarjan SCC cycles, layer crossings and instability metrics). `diffra arch` (`convert`, `view`, `diff`) converts those formats, renders current system state, and diffs project shape across commits in static-safe HTML (system state + diff overlay SVG), SVG, Markdown, PR Comment, Agent Markdown and verified Delta v1.
-No converter exists yet for test results, coverage, lint findings, tables or flame graphs, so `record` cannot yet read the files `from` names
+writes the merged entries to history. Three dataset types have built-in converters: `diffra/size@1` (`files`, with which `record` reads the files a dataset's `from` names and records each file's length and the total), `diffra/findings@1` (`sarif`, which reads SARIF 2.1.0 logs and keys each finding by tool, rule, path and fingerprint), and `diffra/arch-graph@1` (`jgf-arch`, `scip`, `depcruise` and `go-list`, which normalize module dependency graphs into a JGF v2.1 + SCIP profile with deterministic Tarjan SCC cycles, layer crossings and instability metrics). `diffra arch` (`convert`, `view`, `diff`) converts those formats, renders current system state, and diffs project shape across commits in static-safe HTML (system state + diff overlay SVG), SVG, Markdown, PR Comment, Agent Markdown and verified Delta v1.
+No converter exists yet for test results, coverage, tables or flame graphs, so `record` cannot yet read the files `from` names
 for those types. The names Evidence, Delta and Assessment come from the earlier design; the
 glossary gives the words that replace them. The [sample
 workflow](../examples/sample-project/workflow/) contains inputs and checked-in outputs, the

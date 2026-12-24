@@ -296,6 +296,15 @@ public static class CorpusRunner
                         }
                     }
 
+                    if (exp.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) &&
+                        DeclaredBreakAllowList.TryMatchHtmlReport(expectedBytes, actualBytes, out var htmlReason))
+                    {
+                        Console.WriteLine($"[DECLARED BREAK] {testCase.Id} ({exp.Path}): {htmlReason}");
+                        summary.DeclaredBreaks.Add((testCase.Id, htmlReason));
+                        caseDeclaredBreak = true;
+                        continue;
+                    }
+
                     // Non-JSON file mismatch
                     var (diffLine, diffCol) = FindFirstDifferenceLine(expectedBytes, actualBytes);
                     var textMsg = $"Byte mismatch at line {diffLine}, column {diffCol}.";
@@ -523,6 +532,15 @@ public static class CorpusRunner
                             caseDeclaredBreak = true;
                             continue;
                         }
+                    }
+
+                    if (exp.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) &&
+                        DeclaredBreakAllowList.TryMatchHtmlReport(oldBytes, newBytes, out var htmlReason))
+                    {
+                        Console.WriteLine($"[DECLARED BREAK] [CMP] {testCase.Id} ({relOut}): {htmlReason}");
+                        summary.DeclaredBreaks.Add((testCase.Id, htmlReason));
+                        caseDeclaredBreak = true;
+                        continue;
                     }
 
                     var (diffLine, diffCol) = FindFirstDifferenceLine(oldBytes, newBytes);
@@ -1043,7 +1061,26 @@ public static class CorpusRunner
             }
         }
 
-        Console.WriteLine("PASS regression runner self-tests (all 5 security and allow-list assertions verified).");
+        // 6. A changed HTML report is a declared break only when it keeps the verdict and every identifier
+        {
+            const string Head = "<title>Diffra comparison report</title>";
+            var frozen = System.Text.Encoding.UTF8.GetBytes(Head + "<div class=\"verdict-banner verdict-warn\"></div><caption>Recorded Delta changes</caption><code>/complexity</code>");
+            byte[] Candidate(string verdict, string path) => System.Text.Encoding.UTF8.GetBytes(
+                Head + $"<div class=\"verdict-banner verdict-{verdict} {verdict}\"></div><code>{path}</code><h2 id=\"provenance-heading\">Provenance</h2>");
+            if (!DeclaredBreakAllowList.TryMatchHtmlReport(frozen, Candidate("warn", "/complexity"), out _))
+            {
+                throw new InvalidOperationException("Self-test failed: The new HTML report layout with the same verdict and identifiers must be a declared break.");
+            }
+
+            if (DeclaredBreakAllowList.TryMatchHtmlReport(frozen, Candidate("pass", "/complexity"), out _) ||
+                DeclaredBreakAllowList.TryMatchHtmlReport(frozen, Candidate("warn", "/other"), out _) ||
+                DeclaredBreakAllowList.TryMatchHtmlReport(frozen, frozen.Append((byte)' ').ToArray(), out _))
+            {
+                throw new InvalidOperationException("Self-test failed: An HTML report with another verdict, a lost identifier or the old layout must be rejected.");
+            }
+        }
+
+        Console.WriteLine("PASS regression runner self-tests (all 6 security and allow-list assertions verified).");
     }
 
     private static List<string> DisallowedEvidenceDifferences(string expectedJson, string actualJson)
@@ -1204,6 +1241,13 @@ public static class CorpusRunner
                     var msg = $"File content mismatch at '{relFile}', pointer '{pointer}'.";
                     Console.WriteLine($"FAIL {caseId}: {msg}");
                     summary.Failures.Add((caseId, relFile, pointer, msg));
+                }
+                else if (relFile.EndsWith(".html", StringComparison.OrdinalIgnoreCase) &&
+                    DeclaredBreakAllowList.TryMatchHtmlReport(expBytes, actBytes, out var htmlReason))
+                {
+                    Console.WriteLine($"[DECLARED BREAK] {caseId} ({relFile}): {htmlReason}");
+                    summary.DeclaredBreaks.Add((caseId, htmlReason));
+                    continue;
                 }
                 else
                 {

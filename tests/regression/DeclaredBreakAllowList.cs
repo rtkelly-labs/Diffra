@@ -125,6 +125,27 @@ public static class DeclaredBreakAllowList
         return false;
     }
 
+    public const string HtmlReportLayoutReason = "DECLARED-BREAK html-report-layout (design-system report layout)";
+
+    // The HTML report is a page for a person, not a protocol document, and its layout was replaced by the design
+    // system's. The frozen 0.0.1-alpha.1 pages stay as that release wrote them. A page that differs from one is
+    // accepted only when the frozen page has the old layout, the candidate has the new one, both give the same
+    // verdict, and every path, finding ID and document ID on the frozen page is still on the candidate's.
+    public static bool TryMatchHtmlReport(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual, out string reason)
+    {
+        const string Title = "<title>Diffra comparison report</title>";
+        const string OldLayout = "<caption>Recorded Delta changes</caption>";
+        var frozen = System.Text.Encoding.UTF8.GetString(expected);
+        var candidate = System.Text.Encoding.UTF8.GetString(actual);
+        var matched = frozen.Contains(Title, StringComparison.Ordinal) && candidate.Contains(Title, StringComparison.Ordinal) &&
+            frozen.Contains(OldLayout, StringComparison.Ordinal) && !candidate.Contains(OldLayout, StringComparison.Ordinal) &&
+            candidate.Contains("id=\"provenance-heading\"", StringComparison.Ordinal) &&
+            Regex.Match(frozen, "class=\"verdict-banner[ a-z-]*").Value == Regex.Match(candidate, "class=\"verdict-banner( verdict-[a-z-]+)?").Value &&
+            Regex.Matches(frozen, "<code>[^<]*</code>|sha256:[0-9a-f]{64}").All(kept => candidate.Contains(kept.Value, StringComparison.Ordinal));
+        reason = matched ? HtmlReportLayoutReason : "";
+        return matched;
+    }
+
     private static bool IsSingleDotnetSdkToolEntry(JsonElement root)
     {
         if (!JsonDiff.TryResolvePointer(root, "/environment/tools", out var tools) ||

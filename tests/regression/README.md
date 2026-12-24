@@ -64,7 +64,7 @@ In `--compare` mode:
 ## Output Comparison Semantics
 
 ### Exact Byte-for-Byte Verification
-By default, all output files (JSON, HTML, Markdown, and binaries) must match expected files byte-for-byte (`SequenceEqual`).
+By default, all output files (JSON, HTML, Markdown, and binaries) must match expected files byte-for-byte (`SequenceEqual`). The one exception for HTML is described under "HTML Report Layout" below.
 
 ### Directory Inventory Comparison
 Directory outputs (`presentation/` and `imported-cas/`) are verified using an ordinal, case-sensitive inventory check (`StringComparer.Ordinal`).
@@ -92,6 +92,10 @@ In **PR #115**, the host runtime version was dropped from the default comparator
   ```
   This exemption applies exclusively to Delta documents whose expected environment contains a patch-version runtime string. Every other ID mismatch causes the test to fail immediately.
 - **Strict Backward Reads**: Candidate builds must still parse, read, and strictly verify (`DocumentIdentity.Verify`) historical `0.0.1-alpha.1` Delta documents without error.
+
+### HTML Report Layout
+
+The HTML report is a page for a person, not a protocol document, and its layout now follows the design system. The frozen `0.0.1-alpha.1` pages (`expected/report.html` and `expected/presentation/index.html`) stay as that release wrote them. A candidate page that differs is reported as `DECLARED-BREAK html-report-layout` only when `DeclaredBreakAllowList.TryMatchHtmlReport` accepts it: the frozen page has the old layout, the candidate has the new one, both give the same verdict, and every path, finding ID and document ID on the frozen page is still on the candidate's. Any other HTML difference fails. The JSON and Markdown reports are unchanged and still compared byte for byte.
 
 ### Host Environment Variance and Strict Allow-List
 

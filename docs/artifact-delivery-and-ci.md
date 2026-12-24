@@ -195,8 +195,7 @@ and private adopter bundles stay behind repository or cloud access controls.
 
 ## Diffra's own test tiers
 
-Diffra tests itself in three tiers. The plan and its order of work are in
-[plans/test-foundation.md](plans/test-foundation.md).
+Diffra tests itself in three tiers.
 
 | Tier | When | Gate |
 | --- | --- | --- |

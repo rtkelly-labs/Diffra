@@ -3,8 +3,8 @@
 Diffra is an independent .NET repository for a tool that records the signals CI produces and
 compares a pull request with the commit it branched from and with recent history. Read
 `docs/vision.md` for the current vision, `docs/adr/` for the decision records, `docs/glossary.md`
-for the vocabulary, and `PLAN.md` for the active implementation sequence. The root `VISION.md`
-preserves the original design handover and no longer describes the design.
+for the vocabulary. Plans and the order of work live outside the repository: documents here say
+what is true now.
 
 ## Operating Principles
 
@@ -12,7 +12,7 @@ preserves the original design handover and no longer describes the design.
 - **Surface, Do Not Enforce**: Diffra reports findings; it does not manage workflow. Its step does not fail a build unless the adopter opts in, and it has no approval or promotion step.
 - **Tool First, Protocol as the Means**: Record formats, schemas and comparison rules stay generic and tied to no adopter or CI vendor, but they serve the tool rather than stand as the product.
 - **Limited Package References**: Each package reference is reviewed. Libraries that pull in large dependencies stay out of the core and live in separate packages built from this repository (`docs/adr/0009-dependencies-and-extensions.md`).
-- **Keep the Vision True**: `docs/vision.md` describes the project as it actually is, not as it was planned. Any pull request that changes scope, behaviour or a decision record updates it in the same change, including its "What exists today" section. The root `VISION.md` is history and is not updated.
+- **Keep the Vision True**: `docs/vision.md` describes the project as it actually is, not as it was planned. Any pull request that changes scope, behaviour or a decision record updates it in the same change, including its "What exists today" section.
 - **Zero Warnings, Zero Regressions**: The codebase enforces `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` and deterministic output.
 
 ## Build and validation
@@ -34,4 +34,5 @@ preserves the original design handover and no longer describes the design.
 7. **Auto-Merge Enabled**: PRs may enable auto-merge (squash) so they merge automatically once required checks pass.
 8. **Pinned Action SHAs**: All GitHub Actions workflows MUST use 40-character commit SHAs instead of mutable tags.
 9. **Script Language Policy**: Automation scripts in `scripts/` MUST use C# (`.cs`) executed via `dotnet run`. Python (`.py`), shell (`.sh`), and PowerShell (`.ps1`) scripts in `scripts/` are prohibited.
-10. **External Actions**: Treat external package publication and issue creation as owner-authorized actions, as specified in `PLAN.md`.
+10. **External Actions**: Do not create GitHub issues or publish packages until the repository owner authorizes those external actions.
+11. **Every Change**: Zero warnings, and tests with every change. The frozen regression corpus under `tests/regression/` is not edited; a change that breaks it is a release decision for the owner. Keep record formats, schemas and comparison generic, tied to no adopter or CI vendor. Update the feature status table in `docs/README.md`, the matching decision record and `docs/vision.md` when a change lands.

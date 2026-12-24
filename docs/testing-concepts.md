@@ -73,9 +73,8 @@ step that enforces the result cannot pass because a producer crashed and wrote n
 
 Diffra detects and judges *change*. It does not decide whether the reference was correct in the
 first place. Keep the tests that state what correct means: example and property-based tests,
-compilation checks, golden-file tests that an adopter already gates on. The
-[Parquet.SourceGenerator adopter plan](adopters/parquet-source-generator.md) keeps those native
-gates required and adds Diffra beside them.
+compilation checks, golden-file tests that an adopter already gates on. An adopter keeps those
+native gates required and adds Diffra beside them.
 
 Differential testing has a known weakness: if the reference and candidate share a defect, comparing
 them cannot reveal it. Diffra makes the reference auditable (its commit, producer and toolchain are

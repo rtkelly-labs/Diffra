@@ -5,7 +5,11 @@
   "description": "The root file: settings, datasets with their named rule sets, and the projects that select them. See docs/adr/0002-project-file-and-datasets.md.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "datasets", "projects"],
+  "required": [
+    "schema",
+    "datasets",
+    "projects"
+  ],
   "properties": {
     "schema": {
       "const": "https://diffra.net/schemas/root-file-v1.schema.json"
@@ -82,7 +86,12 @@
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
     },
     "severity": {
-      "enum": ["pass", "warn", "needs-review", "fail"]
+      "enum": [
+        "pass",
+        "warn",
+        "needs-review",
+        "fail"
+      ]
     },
     "unit": {
       "type": "string",
@@ -157,7 +166,9 @@
     "changeCount": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["above"],
+      "required": [
+        "above"
+      ],
       "properties": {
         "above": {
           "$ref": "#/$defs/thresholdCount"
@@ -165,7 +176,9 @@
         "and": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["above"],
+          "required": [
+            "above"
+          ],
           "properties": {
             "above": {
               "$ref": "#/$defs/thresholdCount"
@@ -235,7 +248,9 @@
     "seriesCount": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["window"],
+      "required": [
+        "window"
+      ],
       "properties": {
         "window": {
           "$ref": "#/$defs/window"
@@ -245,10 +260,16 @@
           "minimum": 2
         },
         "reference": {
-          "enum": ["median", "mean"]
+          "enum": [
+            "median",
+            "mean"
+          ]
         },
         "detect": {
-          "enum": ["none", "change-point"]
+          "enum": [
+            "none",
+            "change-point"
+          ]
         },
         "suggest": {
           "$ref": "#/$defs/suggest"
@@ -274,7 +295,9 @@
     "changeInteger": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["above"],
+      "required": [
+        "above"
+      ],
       "properties": {
         "above": {
           "$ref": "#/$defs/thresholdInteger"
@@ -282,7 +305,9 @@
         "and": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["above"],
+          "required": [
+            "above"
+          ],
           "properties": {
             "above": {
               "$ref": "#/$defs/thresholdInteger"
@@ -352,7 +377,9 @@
     "seriesInteger": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["window"],
+      "required": [
+        "window"
+      ],
       "properties": {
         "window": {
           "$ref": "#/$defs/window"
@@ -362,10 +389,16 @@
           "minimum": 2
         },
         "reference": {
-          "enum": ["median", "mean"]
+          "enum": [
+            "median",
+            "mean"
+          ]
         },
         "detect": {
-          "enum": ["none", "change-point"]
+          "enum": [
+            "none",
+            "change-point"
+          ]
         },
         "suggest": {
           "$ref": "#/$defs/suggest"
@@ -391,7 +424,9 @@
     "changeDecimal": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["above"],
+      "required": [
+        "above"
+      ],
       "properties": {
         "above": {
           "$ref": "#/$defs/thresholdDecimal"
@@ -399,7 +434,9 @@
         "and": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["above"],
+          "required": [
+            "above"
+          ],
           "properties": {
             "above": {
               "$ref": "#/$defs/thresholdDecimal"
@@ -469,7 +506,9 @@
     "seriesDecimal": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["window"],
+      "required": [
+        "window"
+      ],
       "properties": {
         "window": {
           "$ref": "#/$defs/window"
@@ -479,10 +518,16 @@
           "minimum": 2
         },
         "reference": {
-          "enum": ["median", "mean"]
+          "enum": [
+            "median",
+            "mean"
+          ]
         },
         "detect": {
-          "enum": ["none", "change-point"]
+          "enum": [
+            "none",
+            "change-point"
+          ]
         },
         "suggest": {
           "$ref": "#/$defs/suggest"
@@ -508,7 +553,9 @@
     "changeBytes": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["above"],
+      "required": [
+        "above"
+      ],
       "properties": {
         "above": {
           "$ref": "#/$defs/thresholdBytes"
@@ -516,7 +563,9 @@
         "and": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["above"],
+          "required": [
+            "above"
+          ],
           "properties": {
             "above": {
               "$ref": "#/$defs/thresholdBytes"
@@ -586,7 +635,9 @@
     "seriesBytes": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["window"],
+      "required": [
+        "window"
+      ],
       "properties": {
         "window": {
           "$ref": "#/$defs/window"
@@ -596,10 +647,16 @@
           "minimum": 2
         },
         "reference": {
-          "enum": ["median", "mean"]
+          "enum": [
+            "median",
+            "mean"
+          ]
         },
         "detect": {
-          "enum": ["none", "change-point"]
+          "enum": [
+            "none",
+            "change-point"
+          ]
         },
         "suggest": {
           "$ref": "#/$defs/suggest"
@@ -625,7 +682,9 @@
     "changeDuration": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["above"],
+      "required": [
+        "above"
+      ],
       "properties": {
         "above": {
           "$ref": "#/$defs/thresholdDuration"
@@ -633,7 +692,9 @@
         "and": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["above"],
+          "required": [
+            "above"
+          ],
           "properties": {
             "above": {
               "$ref": "#/$defs/thresholdDuration"
@@ -703,7 +764,9 @@
     "seriesDuration": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["window"],
+      "required": [
+        "window"
+      ],
       "properties": {
         "window": {
           "$ref": "#/$defs/window"
@@ -713,10 +776,16 @@
           "minimum": 2
         },
         "reference": {
-          "enum": ["median", "mean"]
+          "enum": [
+            "median",
+            "mean"
+          ]
         },
         "detect": {
-          "enum": ["none", "change-point"]
+          "enum": [
+            "none",
+            "change-point"
+          ]
         },
         "suggest": {
           "$ref": "#/$defs/suggest"
@@ -735,7 +804,9 @@
     "changeRatio": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["above"],
+      "required": [
+        "above"
+      ],
       "properties": {
         "above": {
           "$ref": "#/$defs/thresholdRatio"
@@ -743,7 +814,9 @@
         "and": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["above"],
+          "required": [
+            "above"
+          ],
           "properties": {
             "above": {
               "$ref": "#/$defs/thresholdRatio"
@@ -813,7 +886,9 @@
     "seriesRatio": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["window"],
+      "required": [
+        "window"
+      ],
       "properties": {
         "window": {
           "$ref": "#/$defs/window"
@@ -823,10 +898,16 @@
           "minimum": 2
         },
         "reference": {
-          "enum": ["median", "mean"]
+          "enum": [
+            "median",
+            "mean"
+          ]
         },
         "detect": {
-          "enum": ["none", "change-point"]
+          "enum": [
+            "none",
+            "change-point"
+          ]
         },
         "suggest": {
           "$ref": "#/$defs/suggest"
@@ -842,7 +923,10 @@
     "window": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["commits", "maxAge"],
+      "required": [
+        "commits",
+        "maxAge"
+      ],
       "properties": {
         "commits": {
           "type": "integer",
@@ -857,7 +941,9 @@
     "suggest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["factor"],
+      "required": [
+        "factor"
+      ],
       "properties": {
         "factor": {
           "type": "number",
@@ -868,7 +954,9 @@
     "changeDatetime": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["above"],
+      "required": [
+        "above"
+      ],
       "properties": {
         "above": {
           "$ref": "#/$defs/durationLiteral"
@@ -878,12 +966,16 @@
     "checkRulesDatetime": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["age"],
+      "required": [
+        "age"
+      ],
       "properties": {
         "age": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["above"],
+          "required": [
+            "above"
+          ],
           "properties": {
             "above": {
               "$ref": "#/$defs/durationLiteral"
@@ -940,7 +1032,10 @@
     "transition": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["from", "to"],
+      "required": [
+        "from",
+        "to"
+      ],
       "properties": {
         "from": {
           "type": "string",
@@ -955,7 +1050,9 @@
     "checkRulesEnum": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["is"],
+      "required": [
+        "is"
+      ],
       "properties": {
         "is": {
           "type": "array",
@@ -970,7 +1067,9 @@
     "changeRulesEnum": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["changed"],
+      "required": [
+        "changed"
+      ],
       "properties": {
         "changed": {
           "oneOf": [
@@ -980,7 +1079,9 @@
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["except"],
+              "required": [
+                "except"
+              ],
               "properties": {
                 "except": {
                   "type": "array",
@@ -1030,7 +1131,9 @@
     "changeRulesEquality": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["changed"],
+      "required": [
+        "changed"
+      ],
       "properties": {
         "changed": {
           "const": true
@@ -1056,7 +1159,9 @@
     "checkRulesVariant": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["tag"],
+      "required": [
+        "tag"
+      ],
       "properties": {
         "tag": {
           "type": "array",
@@ -1071,7 +1176,9 @@
     "changeRulesVariant": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["transition"],
+      "required": [
+        "transition"
+      ],
       "properties": {
         "transition": {
           "type": "array",
@@ -1226,10 +1333,15 @@
     "mapKeys": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["normalization"],
+      "required": [
+        "normalization"
+      ],
       "properties": {
         "normalization": {
-          "enum": ["none", "repository-path"]
+          "enum": [
+            "none",
+            "repository-path"
+          ]
         }
       }
     },
@@ -1245,7 +1357,10 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "keys"],
+          "required": [
+            "kind",
+            "keys"
+          ],
           "properties": {
             "kind": {
               "const": "map"
@@ -1258,7 +1373,9 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind"],
+          "required": [
+            "kind"
+          ],
           "properties": {
             "kind": {
               "const": "ordered"
@@ -1268,7 +1385,9 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind"],
+          "required": [
+            "kind"
+          ],
           "properties": {
             "kind": {
               "const": "set"
@@ -1278,13 +1397,24 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "summary"],
+          "required": [
+            "kind",
+            "summary"
+          ],
           "properties": {
             "kind": {
               "const": "distribution"
             },
             "summary": {
-              "enum": ["median", "mean", "min", "max", "p90", "p95", "p99"]
+              "enum": [
+                "median",
+                "mean",
+                "min",
+                "max",
+                "p90",
+                "p95",
+                "p99"
+              ]
             }
           }
         }
@@ -1293,15 +1423,29 @@
     "fieldType": {
       "oneOf": [
         {
-          "enum": ["bytes", "duration", "ratio", "datetime", "digest", "text"]
+          "enum": [
+            "bytes",
+            "duration",
+            "ratio",
+            "datetime",
+            "digest",
+            "text"
+          ]
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "unit"],
+          "required": [
+            "type",
+            "unit"
+          ],
           "properties": {
             "type": {
-              "enum": ["count", "integer", "decimal"]
+              "enum": [
+                "count",
+                "integer",
+                "decimal"
+              ]
             },
             "unit": {
               "$ref": "#/$defs/unit"
@@ -1311,7 +1455,10 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "values"],
+          "required": [
+            "type",
+            "values"
+          ],
           "properties": {
             "type": {
               "const": "enum"
@@ -1340,7 +1487,9 @@
     "customType": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["variant"],
+      "required": [
+        "variant"
+      ],
       "properties": {
         "description": {
           "type": "string"
@@ -1362,7 +1511,9 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["values"],
+          "required": [
+            "values"
+          ],
           "properties": {
             "values": {
               "type": "array",
@@ -1378,7 +1529,9 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["observed"],
+          "required": [
+            "observed"
+          ],
           "properties": {
             "observed": {
               "const": true
@@ -1483,27 +1636,46 @@
     "testResultTransition": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["from", "to"],
+      "required": [
+        "from",
+        "to"
+      ],
       "properties": {
         "from": {
-          "enum": ["success", "error", "skipped", "*"]
+          "enum": [
+            "success",
+            "error",
+            "skipped",
+            "*"
+          ]
         },
         "to": {
-          "enum": ["success", "error", "skipped", "*"]
+          "enum": [
+            "success",
+            "error",
+            "skipped",
+            "*"
+          ]
         }
       }
     },
     "checkRulesTestResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["tag"],
+      "required": [
+        "tag"
+      ],
       "properties": {
         "tag": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "enum": ["success", "error", "skipped"]
+            "enum": [
+              "success",
+              "error",
+              "skipped"
+            ]
           }
         }
       }
@@ -1511,7 +1683,9 @@
     "changeRulesTestResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["transition"],
+      "required": [
+        "transition"
+      ],
       "properties": {
         "transition": {
           "type": "array",
@@ -1525,7 +1699,10 @@
     "standardDataset": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "from"],
+      "required": [
+        "type",
+        "from"
+      ],
       "properties": {
         "description": {
           "type": "string"
@@ -1537,9 +1714,15 @@
           "enum": [
             "diffra/arch-graph@1",
             "diffra/benchmark@1",
+            "diffra/ci-timing@1",
+            "diffra/contract@1",
             "diffra/coverage@1",
+            "diffra/files@1",
             "diffra/findings@1",
+            "diffra/flamegraph@1",
+            "diffra/inventory@1",
             "diffra/size@1",
+            "diffra/table@1",
             "diffra/test-results@1"
           ]
         },
@@ -1555,6 +1738,37 @@
         },
         "rules": {
           "type": "object"
+        },
+        "stratify": {
+          "$ref": "#/$defs/stratify"
+        },
+        "workflow": {
+          "description": "The workflow file that collects this dataset, such as `ci.yml`. Another workflow's collecting job does not report it as missing.",
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "description": "Settings of the converter, by name. Each converter documents its own.",
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "columns": {
+          "description": "The columns of a table dataset.",
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/column"
+          }
         }
       },
       "allOf": [
@@ -1565,14 +1779,33 @@
                 "const": "diffra/benchmark@1"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
               "from": {
                 "propertyNames": {
-                  "enum": ["benchmarkdotnet"]
-                }
+                  "enum": [
+                    "benchmarkdotnet",
+                    "openmetrics",
+                    "csv",
+                    "json-table",
+                    "hyperfine",
+                    "google-benchmark",
+                    "pytest-benchmark",
+                    "vitest-bench",
+                    "go-bench",
+                    "jmh",
+                    "k6",
+                    "lighthouse",
+                    "criterion",
+                    "lines",
+                    "parquet"
+                  ]
+                },
+                "maxProperties": 1
               },
               "fields": {
                 "type": "object",
@@ -1745,7 +1978,9 @@
                       }
                     }
                   },
-                  "required": ["fields"]
+                  "required": [
+                    "fields"
+                  ]
                 }
               }
             }
@@ -1758,14 +1993,26 @@
                 "const": "diffra/coverage@1"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
               "from": {
                 "propertyNames": {
-                  "enum": ["cobertura", "opencover"]
-                }
+                  "enum": [
+                    "cobertura",
+                    "opencover",
+                    "lcov",
+                    "jacoco",
+                    "go-cover",
+                    "coveragepy",
+                    "istanbul",
+                    "clover"
+                  ]
+                },
+                "maxProperties": 1
               },
               "fields": {
                 "type": "object",
@@ -1831,6 +2078,12 @@
                         "$ref": "#/$defs/stratify"
                       }
                     }
+                  },
+                  "coveredBranches": {
+                    "$ref": "#/$defs/genericFieldData"
+                  },
+                  "totalBranches": {
+                    "$ref": "#/$defs/genericFieldData"
                   }
                 }
               },
@@ -1951,11 +2204,19 @@
                               "$ref": "#/$defs/keyRules"
                             }
                           }
+                        },
+                        "coveredBranches": {
+                          "$ref": "#/$defs/genericFieldRules"
+                        },
+                        "totalBranches": {
+                          "$ref": "#/$defs/genericFieldRules"
                         }
                       }
                     }
                   },
-                  "required": ["fields"]
+                  "required": [
+                    "fields"
+                  ]
                 }
               }
             }
@@ -1968,14 +2229,32 @@
                 "const": "diffra/findings@1"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
               "from": {
                 "propertyNames": {
-                  "enum": ["sarif"]
-                }
+                  "enum": [
+                    "sarif",
+                    "checkstyle",
+                    "eslint",
+                    "codeclimate",
+                    "mypy",
+                    "pylint",
+                    "ruff",
+                    "shellcheck",
+                    "typescript",
+                    "msbuild",
+                    "trivy",
+                    "osv",
+                    "npm-audit",
+                    "stryker"
+                  ]
+                },
+                "maxProperties": 1
               },
               "fields": {
                 "type": "object",
@@ -2001,6 +2280,9 @@
                         "$ref": "#/$defs/stratify"
                       }
                     }
+                  },
+                  "results": {
+                    "$ref": "#/$defs/genericFieldData"
                   }
                 }
               },
@@ -2054,11 +2336,16 @@
                               "$ref": "#/$defs/keyRules"
                             }
                           }
+                        },
+                        "results": {
+                          "$ref": "#/$defs/genericFieldRules"
                         }
                       }
                     }
                   },
-                  "required": ["fields"]
+                  "required": [
+                    "fields"
+                  ]
                 }
               }
             }
@@ -2071,14 +2358,20 @@
                 "const": "diffra/size@1"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
               "from": {
                 "propertyNames": {
-                  "enum": ["files"]
-                }
+                  "enum": [
+                    "files",
+                    "archive"
+                  ]
+                },
+                "maxProperties": 1
               },
               "fields": {
                 "type": "object",
@@ -2161,7 +2454,9 @@
                       }
                     }
                   },
-                  "required": ["fields"]
+                  "required": [
+                    "fields"
+                  ]
                 }
               }
             }
@@ -2174,14 +2469,27 @@
                 "const": "diffra/test-results@1"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
               "from": {
                 "propertyNames": {
-                  "enum": ["junit", "trx"]
-                }
+                  "enum": [
+                    "junit",
+                    "trx",
+                    "nunit",
+                    "xunit",
+                    "ctrf",
+                    "tap",
+                    "go-test",
+                    "jest",
+                    "playwright"
+                  ]
+                },
+                "maxProperties": 1
               },
               "fields": {
                 "type": "object",
@@ -2190,6 +2498,21 @@
                 "properties": {
                   "results": {
                     "$ref": "#/$defs/testResultsFieldData"
+                  },
+                  "total": {
+                    "$ref": "#/$defs/genericFieldData"
+                  },
+                  "succeeded": {
+                    "$ref": "#/$defs/genericFieldData"
+                  },
+                  "failed": {
+                    "$ref": "#/$defs/genericFieldData"
+                  },
+                  "skipped": {
+                    "$ref": "#/$defs/genericFieldData"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/genericFieldData"
                   }
                 }
               },
@@ -2211,11 +2534,28 @@
                       "properties": {
                         "results": {
                           "$ref": "#/$defs/testResultsFieldRules"
+                        },
+                        "total": {
+                          "$ref": "#/$defs/genericFieldRules"
+                        },
+                        "succeeded": {
+                          "$ref": "#/$defs/genericFieldRules"
+                        },
+                        "failed": {
+                          "$ref": "#/$defs/genericFieldRules"
+                        },
+                        "skipped": {
+                          "$ref": "#/$defs/genericFieldRules"
+                        },
+                        "duration": {
+                          "$ref": "#/$defs/genericFieldRules"
                         }
                       }
                     }
                   },
-                  "required": ["fields"]
+                  "required": [
+                    "fields"
+                  ]
                 }
               }
             }
@@ -2228,15 +2568,301 @@
                 "const": "diffra/arch-graph@1"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
               "from": {
                 "propertyNames": {
-                  "enum": ["jgf-arch", "scip", "depcruise", "go-list"]
+                  "enum": [
+                    "jgf-arch",
+                    "scip",
+                    "depcruise",
+                    "go-list"
+                  ]
+                },
+                "maxProperties": 1
+              },
+              "rules": {
+                "$ref": "#/$defs/genericRuleSets"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diffra/ci-timing@1"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "maxProperties": 1,
+                "propertyNames": {
+                  "enum": [
+                    "ci-run"
+                  ]
+                }
+              },
+              "fields": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "$ref": "#/$defs/name"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/genericFieldData"
+                }
+              },
+              "rules": {
+                "$ref": "#/$defs/genericRuleSets"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diffra/contract@1"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "maxProperties": 1,
+                "propertyNames": {
+                  "enum": [
+                    "openapi",
+                    "graphql",
+                    "protobuf",
+                    "json-schema",
+                    "terraform-plan",
+                    "kubernetes",
+                    "public-api",
+                    "sql-schema",
+                    "github-workflows",
+                    "codeowners"
+                  ]
+                }
+              },
+              "fields": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "$ref": "#/$defs/name"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/genericFieldData"
+                }
+              },
+              "rules": {
+                "$ref": "#/$defs/genericRuleSets"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diffra/files@1"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "maxProperties": 1,
+                "propertyNames": {
+                  "enum": [
+                    "files"
+                  ]
+                }
+              },
+              "fields": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "$ref": "#/$defs/name"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/genericFieldData"
+                }
+              },
+              "rules": {
+                "$ref": "#/$defs/genericRuleSets"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diffra/flamegraph@1"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "maxProperties": 1,
+                "propertyNames": {
+                  "enum": [
+                    "collapsed",
+                    "speedscope"
+                  ]
+                }
+              },
+              "fields": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "$ref": "#/$defs/name"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/genericFieldData"
+                }
+              },
+              "rules": {
+                "$ref": "#/$defs/genericRuleSets"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diffra/inventory@1"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "maxProperties": 1,
+                "propertyNames": {
+                  "enum": [
+                    "cyclonedx",
+                    "spdx",
+                    "npm-lock",
+                    "pnpm-lock",
+                    "nuget-assets",
+                    "cargo-lock",
+                    "go-mod",
+                    "pip-requirements",
+                    "licences"
+                  ]
+                }
+              },
+              "fields": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "$ref": "#/$defs/name"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/genericFieldData"
+                }
+              },
+              "rules": {
+                "$ref": "#/$defs/genericRuleSets"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "diffra/table@1"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "from": {
+                "maxProperties": 1,
+                "propertyNames": {
+                  "enum": [
+                    "benchmarkdotnet",
+                    "openmetrics",
+                    "csv",
+                    "json-table",
+                    "hyperfine",
+                    "google-benchmark",
+                    "pytest-benchmark",
+                    "vitest-bench",
+                    "go-bench",
+                    "jmh",
+                    "k6",
+                    "lighthouse",
+                    "criterion",
+                    "lines",
+                    "parquet"
+                  ]
+                }
+              },
+              "fields": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "$ref": "#/$defs/name"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/genericFieldData"
+                }
+              },
+              "rules": {
+                "$ref": "#/$defs/genericRuleSets"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "enum": [
+                    "diffra/table@1",
+                    "diffra/benchmark@1"
+                  ]
                 }
               }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "columns"
+              ]
             }
           }
         }
@@ -2300,7 +2926,10 @@
     "customDataset": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "from"],
+      "required": [
+        "type",
+        "from"
+      ],
       "properties": {
         "description": {
           "type": "string"
@@ -2344,20 +2973,44 @@
           "$ref": "#/$defs/collection"
         },
         "from": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["payload"],
-          "properties": {
-            "payload": {
-              "$ref": "#/$defs/glob"
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "payload"
+              ],
+              "properties": {
+                "payload": {
+                  "$ref": "#/$defs/glob"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The dataset is given with `diffra record --value`, not read from a file.",
+                  "const": "given"
+                }
+              }
             }
-          }
+          ]
         },
         "stratify": {
           "$ref": "#/$defs/stratify"
         },
         "rules": {
           "type": "object"
+        },
+        "workflow": {
+          "description": "The workflow file that collects this dataset, such as `ci.yml`. Another workflow's collecting job does not report it as missing.",
+          "type": "string",
+          "minLength": 1
         }
       },
       "allOf": [
@@ -2368,7 +3021,9 @@
                 "const": "count"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2398,18 +3053,24 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
                 }
               }
             },
-            "required": ["unit"],
+            "required": [
+              "unit"
+            ],
             "allOf": [
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -2422,7 +3083,9 @@
                 "const": "integer"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2452,18 +3115,24 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
                 }
               }
             },
-            "required": ["unit"],
+            "required": [
+              "unit"
+            ],
             "allOf": [
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -2476,7 +3145,9 @@
                 "const": "decimal"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2506,18 +3177,24 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
                 }
               }
             },
-            "required": ["unit"],
+            "required": [
+              "unit"
+            ],
             "allOf": [
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -2530,7 +3207,9 @@
                 "const": "bytes"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2560,7 +3239,9 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
@@ -2570,12 +3251,16 @@
             "allOf": [
               {
                 "not": {
-                  "required": ["unit"]
+                  "required": [
+                    "unit"
+                  ]
                 }
               },
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -2588,7 +3273,9 @@
                 "const": "duration"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2618,7 +3305,9 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
@@ -2628,12 +3317,16 @@
             "allOf": [
               {
                 "not": {
-                  "required": ["unit"]
+                  "required": [
+                    "unit"
+                  ]
                 }
               },
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -2646,7 +3339,9 @@
                 "const": "ratio"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2676,7 +3371,9 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
@@ -2686,12 +3383,16 @@
             "allOf": [
               {
                 "not": {
-                  "required": ["unit"]
+                  "required": [
+                    "unit"
+                  ]
                 }
               },
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -2704,7 +3405,9 @@
                 "const": "datetime"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2715,7 +3418,9 @@
                       "const": "distribution"
                     }
                   },
-                  "required": ["kind"]
+                  "required": [
+                    "kind"
+                  ]
                 }
               },
               "rules": {
@@ -2742,12 +3447,16 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["series"]
+                        "required": [
+                          "series"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
@@ -2757,12 +3466,16 @@
             "allOf": [
               {
                 "not": {
-                  "required": ["unit"]
+                  "required": [
+                    "unit"
+                  ]
                 }
               },
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -2775,7 +3488,9 @@
                 "const": "enum"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2786,7 +3501,9 @@
                       "const": "distribution"
                     }
                   },
-                  "required": ["kind"]
+                  "required": [
+                    "kind"
+                  ]
                 }
               },
               "rules": {
@@ -2813,23 +3530,31 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["series"]
+                        "required": [
+                          "series"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
                 }
               }
             },
-            "required": ["values"],
+            "required": [
+              "values"
+            ],
             "allOf": [
               {
                 "not": {
-                  "required": ["unit"]
+                  "required": [
+                    "unit"
+                  ]
                 }
               }
             ]
@@ -2842,7 +3567,9 @@
                 "const": "digest"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2853,7 +3580,9 @@
                       "const": "distribution"
                     }
                   },
-                  "required": ["kind"]
+                  "required": [
+                    "kind"
+                  ]
                 }
               },
               "rules": {
@@ -2878,17 +3607,23 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["check"]
+                        "required": [
+                          "check"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["series"]
+                        "required": [
+                          "series"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
@@ -2898,12 +3633,16 @@
             "allOf": [
               {
                 "not": {
-                  "required": ["unit"]
+                  "required": [
+                    "unit"
+                  ]
                 }
               },
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -2916,7 +3655,9 @@
                 "const": "text"
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -2927,7 +3668,9 @@
                       "const": "distribution"
                     }
                   },
-                  "required": ["kind"]
+                  "required": [
+                    "kind"
+                  ]
                 }
               },
               "rules": {
@@ -2952,17 +3695,23 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["check"]
+                        "required": [
+                          "check"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["series"]
+                        "required": [
+                          "series"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
@@ -2972,12 +3721,16 @@
             "allOf": [
               {
                 "not": {
-                  "required": ["unit"]
+                  "required": [
+                    "unit"
+                  ]
                 }
               },
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -3003,7 +3756,9 @@
                 }
               }
             },
-            "required": ["type"]
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "properties": {
@@ -3011,10 +3766,16 @@
                 "not": {
                   "properties": {
                     "kind": {
-                      "enum": ["distribution", "set", "ordered"]
+                      "enum": [
+                        "distribution",
+                        "set",
+                        "ordered"
+                      ]
                     }
                   },
-                  "required": ["kind"]
+                  "required": [
+                    "kind"
+                  ]
                 }
               },
               "rules": {
@@ -3055,7 +3816,9 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["series"]
+                        "required": [
+                          "series"
+                        ]
                       }
                     }
                   ]
@@ -3065,12 +3828,16 @@
             "allOf": [
               {
                 "not": {
-                  "required": ["unit"]
+                  "required": [
+                    "unit"
+                  ]
                 }
               },
               {
                 "not": {
-                  "required": ["values"]
+                  "required": [
+                    "values"
+                  ]
                 }
               }
             ]
@@ -3082,13 +3849,20 @@
               "collection": {
                 "properties": {
                   "kind": {
-                    "enum": ["set", "ordered"]
+                    "enum": [
+                      "set",
+                      "ordered"
+                    ]
                   }
                 },
-                "required": ["kind"]
+                "required": [
+                  "kind"
+                ]
               }
             },
-            "required": ["collection"]
+            "required": [
+              "collection"
+            ]
           },
           "then": {
             "properties": {
@@ -3112,22 +3886,30 @@
                   "allOf": [
                     {
                       "not": {
-                        "required": ["check"]
+                        "required": [
+                          "check"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["versus"]
+                        "required": [
+                          "versus"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["series"]
+                        "required": [
+                          "series"
+                        ]
                       }
                     },
                     {
                       "not": {
-                        "required": ["when"]
+                        "required": [
+                          "when"
+                        ]
                       }
                     }
                   ]
@@ -3142,13 +3924,20 @@
               "collection": {
                 "properties": {
                   "kind": {
-                    "enum": ["map", "set"]
+                    "enum": [
+                      "map",
+                      "set"
+                    ]
                   }
                 },
-                "required": ["kind"]
+                "required": [
+                  "kind"
+                ]
               }
             },
-            "required": ["collection"]
+            "required": [
+              "collection"
+            ]
           },
           "then": {
             "properties": {
@@ -3170,13 +3959,19 @@
               "collection": {
                 "properties": {
                   "kind": {
-                    "enum": ["ordered"]
+                    "enum": [
+                      "ordered"
+                    ]
                   }
                 },
-                "required": ["kind"]
+                "required": [
+                  "kind"
+                ]
               }
             },
-            "required": ["collection"]
+            "required": [
+              "collection"
+            ]
           },
           "then": {
             "properties": {
@@ -3199,13 +3994,21 @@
                 "collection": {
                   "properties": {
                     "kind": {
-                      "enum": ["map", "set", "ordered"]
+                      "enum": [
+                        "map",
+                        "set",
+                        "ordered"
+                      ]
                     }
                   },
-                  "required": ["kind"]
+                  "required": [
+                    "kind"
+                  ]
                 }
               },
-              "required": ["collection"]
+              "required": [
+                "collection"
+              ]
             }
           },
           "then": {
@@ -3213,7 +4016,9 @@
               "rules": {
                 "additionalProperties": {
                   "not": {
-                    "required": ["collection"]
+                    "required": [
+                      "collection"
+                    ]
                   }
                 }
               }
@@ -3230,7 +4035,9 @@
             "pattern": "^diffra/"
           }
         },
-        "required": ["type"]
+        "required": [
+          "type"
+        ]
       },
       "then": {
         "$ref": "#/$defs/standardDataset"
@@ -3284,7 +4091,20 @@
             "commits": {
               "type": "integer",
               "minimum": 2,
-              "description": "Recent first-parent commits whose records are used for judging noise and for rules over time."
+              "description": "Recent first-parent commits whose records are used for judging noise and for rules over time.",
+              "default": 20
+            },
+            "minPoints": {
+              "type": "integer",
+              "minimum": 2,
+              "default": 10,
+              "description": "Records a noisy measure needs in the window before it is judged."
+            },
+            "branch": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+              "default": "diffra-history",
+              "description": "The branch history is stored on."
             }
           }
         },
@@ -3295,7 +4115,8 @@
           "properties": {
             "maxKeys": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "default": 10000
             },
             "maxStrata": {
               "type": "integer",
@@ -3303,7 +4124,8 @@
             },
             "maxTextLength": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "default": 1000
             }
           }
         }
@@ -3312,7 +4134,9 @@
     "project": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["datasets"],
+      "required": [
+        "datasets"
+      ],
       "properties": {
         "description": {
           "type": "string"
@@ -3323,7 +4147,7 @@
           "propertyNames": {
             "$ref": "#/$defs/name"
           },
-          "description": "The datasets this project selects, each mapped to the name of the rule set it applies, or to null to record and show the dataset without applying rules.",
+          "description": "The datasets this project selects, each mapped to the name of the rule set it applies, to `recommended` for the rules Diffra suggests for a standard type, or to null to record and show the dataset without applying rules.",
           "additionalProperties": {
             "anyOf": [
               {
@@ -3345,6 +4169,245 @@
       "properties": {
         "changed": {
           "$ref": "#/$defs/severity"
+        }
+      }
+    },
+    "changeWorse": {
+      "description": "A change for the worse, whichever direction that is for the field.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "above"
+      ],
+      "properties": {
+        "above": {
+          "$ref": "#/$defs/anyThreshold"
+        },
+        "and": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "above"
+          ],
+          "properties": {
+            "above": {
+              "$ref": "#/$defs/anyThreshold"
+            }
+          }
+        }
+      }
+    },
+    "anyThreshold": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/plainNumber"
+        },
+        {
+          "$ref": "#/$defs/relative"
+        },
+        {
+          "$ref": "#/$defs/bytesLiteral"
+        },
+        {
+          "$ref": "#/$defs/durationLiteral"
+        }
+      ]
+    },
+    "worseRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worse"
+      ],
+      "properties": {
+        "worse": {
+          "$ref": "#/$defs/changeWorse"
+        }
+      }
+    },
+    "versusWorse": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "warn": {
+          "$ref": "#/$defs/worseRules"
+        },
+        "needs-review": {
+          "$ref": "#/$defs/worseRules"
+        },
+        "fail": {
+          "$ref": "#/$defs/worseRules"
+        }
+      }
+    },
+    "seriesWorse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "window"
+      ],
+      "properties": {
+        "window": {
+          "$ref": "#/$defs/window"
+        },
+        "minPoints": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "reference": {
+          "enum": [
+            "median",
+            "mean"
+          ]
+        },
+        "detect": {
+          "enum": [
+            "none",
+            "change-point"
+          ]
+        },
+        "suggest": {
+          "$ref": "#/$defs/suggest"
+        },
+        "warn": {
+          "$ref": "#/$defs/worseRules"
+        },
+        "needs-review": {
+          "$ref": "#/$defs/worseRules"
+        }
+      }
+    },
+    "impactRules": {
+      "description": "The severity of a contract change by its impact.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "breaking": {
+          "$ref": "#/$defs/severity"
+        },
+        "review": {
+          "$ref": "#/$defs/severity"
+        },
+        "compatible": {
+          "$ref": "#/$defs/severity"
+        }
+      }
+    },
+    "genericFieldRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/anyCheck"
+        },
+        "versus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/anyVersus"
+            },
+            {
+              "$ref": "#/$defs/versusWorse"
+            },
+            {
+              "$ref": "#/$defs/versusVariant"
+            }
+          ]
+        },
+        "series": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/anySeries"
+            },
+            {
+              "$ref": "#/$defs/seriesWorse"
+            }
+          ]
+        },
+        "keys": {
+          "$ref": "#/$defs/keyRules"
+        },
+        "impact": {
+          "$ref": "#/$defs/impactRules"
+        },
+        "parts": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/genericFieldRules"
+          }
+        }
+      }
+    },
+    "genericFieldData": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "stratify": {
+          "$ref": "#/$defs/stratify"
+        }
+      }
+    },
+    "genericRuleSets": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fields"
+        ],
+        "properties": {
+          "fields": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "$ref": "#/$defs/name"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/genericFieldRules"
+            }
+          }
+        }
+      }
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "description": "The field, metric or column it is read from. A converter's default column needs none.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "count",
+            "integer",
+            "decimal",
+            "bytes",
+            "duration",
+            "ratio"
+          ]
+        },
+        "unit": {
+          "$ref": "#/$defs/unit"
+        },
+        "better": {
+          "enum": [
+            "lower",
+            "higher",
+            "none"
+          ]
         }
       }
     }

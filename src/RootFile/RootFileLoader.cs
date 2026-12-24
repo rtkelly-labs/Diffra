@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Diffra.Protocol;
 
 namespace Diffra.RootFile;
 
@@ -15,6 +16,12 @@ public static partial class RootFileLoader
 {
     public const string SchemaId = "https://diffra.net/schemas/root-file-v1.schema.json";
 
+    /// <summary>The rule set Diffra supplies for every standard dataset type, unless the dataset defines its own.</summary>
+    public const string RecommendedRuleSet = "recommended";
+
+    /// <summary>The root file's name when none is given.</summary>
+    public const string DefaultFileName = "diffra.yml";
+
     /// <summary>The largest root file accepted, in UTF-8 bytes. A safety limit, not a setting.</summary>
     public const int MaxBytes = 1024 * 1024;
 
@@ -25,10 +32,10 @@ public static partial class RootFileLoader
         new(["count", "integer", "decimal", "bytes", "duration", "ratio", "datetime", "enum", "digest", "text"], StringComparer.Ordinal);
 
     private static readonly HashSet<string> StandardTypes =
-        new(["diffra/arch-graph@1", "diffra/benchmark@1", "diffra/coverage@1", "diffra/findings@1", "diffra/size@1", "diffra/test-results@1"], StringComparer.Ordinal);
+        new([DatasetCatalog.Benchmark, .. DatasetCatalog.All.Select(type => type.Name)], StringComparer.Ordinal);
 
     private static readonly string[] OutputKeys = ["lines", "findings", "columns", "agentTokens"];
-    private static readonly string[] HistoryKeys = ["commits"];
+    private static readonly string[] HistoryKeys = ["commits", "minPoints", "branch"];
     private static readonly string[] LimitKeys = ["maxKeys", "maxStrata", "maxTextLength"];
 
     [GeneratedRegex("^[a-z][A-Za-z0-9]*\\z", RegexOptions.CultureInvariant)]
@@ -215,7 +222,14 @@ public static partial class RootFileLoader
             var from = ReadFrom(name, dataset, problems);
             var keyed = dataset.Get("collection") is YamlMapping collection
                 && collection.Get("kind") is YamlScalar { Value: "map" };
-            datasets[name] = new RootDataset(name, typeName, required, ruleSets, unit, from, keyed, stratify);
+            datasets[name] = new RootDataset(name, typeName, required, ruleSets, unit, from, keyed, stratify)
+            {
+                Columns = ReadColumns(name, dataset, typeName, problems),
+                Options = ReadOptions(name, dataset, problems),
+                Workflow = ReadText(name, dataset, "workflow", problems),
+                Values = dataset.Get("values") is YamlSequence values ? [.. values.Items.OfType<YamlScalar>().Select(item => item.Value)] : [],
+                CollectionKind = (dataset.Get("collection") as YamlMapping)?.Get("kind") is YamlScalar kind ? kind.Value : null,
+            };
         }
 
         return datasets;
@@ -427,7 +441,8 @@ public static partial class RootFileLoader
                 {
                     problems.Add(At(datasetKey, $"Project '{name}' selects dataset '{datasetName}', which is not declared under 'datasets'."));
                 }
-                else if (ruleSet is not null && !dataset.RuleSets.Contains(ruleSet, StringComparer.Ordinal))
+                else if (ruleSet is not null && !dataset.RuleSets.Contains(ruleSet, StringComparer.Ordinal)
+                    && !(ruleSet == RecommendedRuleSet && DatasetCatalog.Find(dataset.TypeName) is not null))
                 {
                     var defined = dataset.RuleSets.Count == 0 ? "it defines no rule sets" : $"it defines {string.Join(", ", dataset.RuleSets)}";
                     problems.Add(At(ruleSetNode, $"Project '{name}' applies rule set '{ruleSet}' to dataset '{datasetName}', but {defined}."));
@@ -489,7 +504,11 @@ public static partial class RootFileLoader
             Integer(history, "commits", 2, problems),
             Integer(limits, "maxKeys", 1, problems),
             Integer(limits, "maxStrata", 1, problems),
-            Integer(limits, "maxTextLength", 1, problems));
+            Integer(limits, "maxTextLength", 1, problems))
+        {
+            HistoryMinPoints = Integer(history, "minPoints", 2, problems),
+            HistoryBranch = ReadBranch(history, problems),
+        };
     }
 
     private static YamlMapping? Section(YamlMapping settings, string name, string[] keys, List<RootFileProblem> problems)

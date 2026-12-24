@@ -41,7 +41,7 @@ public static class SarifConverterTests
         ListsTheFirstProblemsOfAFile();
         RejectsNestingPastTheLimit();
         RejectsFilesPastTheByteLimits();
-        RejectsMoreFindingsThanTheBudget();
+        KeepsTheWorstFindingsWithinTheBudget();
         ReadsARealisticCodeQlLog();
         ReadsARealisticRuffLog();
         Console.WriteLine("PASS sarif converter");
@@ -725,16 +725,19 @@ public static class SarifConverterTests
         Equal($"The files '*.sarif' matches hold more than the {(2 * length) - 1} bytes one entry may read; 'b.sarif' and the files after it were not read.", entry.Problems.Single());
     }
 
-    // maxKeys counts findings by key, after duplicates are kept once; more rejects the entry.
-    private static void RejectsMoreFindingsThanTheBudget()
+    // maxKeys counts findings by key, after duplicates are kept once. The most severe are kept, and the
+    // counts stay exact.
+    private static void KeepsTheWorstFindingsWithinTheBudget()
     {
         using var folder = new Folder();
-        folder.Write("a.sarif", Log(Run("T", Result("R", "error", "a.py", 1, "x"), Result("R", "error", "a.py", 2, "x"), Result("R", "error", "b.py", 1, "x"))));
+        folder.Write("a.sarif", Log(Run("T", Result("R", "note", "a.py", 1, "x"), Result("R", "note", "a.py", 2, "x"), Result("R", "error", "b.py", 1, "x"))));
         Equal(0, SarifConverter.Read(folder.Root, "a.sarif", maximumKeys: 2, maximumTextLength: null).Problems.Count);
         var over = SarifConverter.Read(folder.Root, "a.sarif", maximumKeys: 1, maximumTextLength: null);
-        Equal(null, over.Data);
-        Equal(1, over.Sources.Count);
-        Equal(true, over.Problems.Single().StartsWith("The files 'a.sarif' matches hold 2 findings by key, more than the root file's maxKeys budget of 1.", StringComparison.Ordinal));
+        Equal(0, over.Problems.Count);
+        Equal(1, over.Truncated["results"]);
+        Equal(true, over.Data!.Contains("b.py", StringComparison.Ordinal));
+        Equal(false, over.Data.Contains("a.py", StringComparison.Ordinal));
+        Equal(true, over.Data.EndsWith("""{"total":{"value":"3"}}"""[1..], StringComparison.Ordinal));
     }
 
     // A synthetic log in the shape CodeQL writes: rules in a query pack extension, results with

@@ -2,12 +2,9 @@
 
 This page specifies the standard dataset types and the converters that fill them: what each type
 holds in a record entry, what its items are keyed by, which formats it reads, how two records of
-it are compared, its limits, and how its converters are tested. Two converters are built, in
-`src/Converters/` ([Recording a run](record.md#reading-files)): `files` for `diffra/size@1` and
-`sarif` for `diffra/findings@1`. The rest is not. The root file schema still lists the earlier
-types (`diffra/benchmark@1`, `diffra/coverage@1`, `diffra/findings@1`, `diffra/size@1` and
-`diffra/test-results@1`), and `diffra record` cannot yet read the files `from` names for any
-other type.
+it are compared, its limits, and how its converters are tested. Every built-in converter is
+listed in `src/Converters/ConverterRegistry.cs`; a converter this page names and that file does not
+is not built yet.
 
 ## What is decided
 
@@ -100,9 +97,8 @@ object holding `value`.
 
 A converter name is the key under `from` in the root file, as today: `from: { junit: "..." }`.
 Each entry's `sources` already records the path, converter and SHA-256 digest of every file read.
-It is proposed that each source also records the format version the converter detected, in a new
-field `formatVersion` beside `format`, such as `2.1.0` for SARIF; that is a change to the entry
-schema. A converter that meets a format version
+Where a format states its version, the source records what the converter detected in `formatVersion`
+beside `format`, such as `2.1.0` for SARIF. A converter that meets a format version
 it does not support rejects the entry and says which versions it reads.
 
 ### Determinism
@@ -110,6 +106,13 @@ it does not support rejects the entry and says which versions it reads.
 The same input files give the same `data`, byte for byte, on every platform and culture. Files
 matched by a glob are read in ordinal path order. Keys are written in ordinal order. Nothing in
 `data` depends on the time, the machine or the order in which files were found.
+
+### Custom datasets
+
+A dataset whose type is not a standard one names the `payload` converter and points it at JSON the
+repository writes itself: an object holding each dataset's value under the dataset's name. A
+number or text is one value, an object is a map, an array of texts is a set, and an object with a
+`tag` is a variant. The value is recorded under the field `value`.
 
 ### Untrusted input
 
@@ -149,7 +152,7 @@ The root file's `limits` settings are budgets: `maxKeys` caps the number of keys
 field, and `maxTextLength` caps one text value such as a failure message. When a field has more
 keys than the budget, the converter keeps the totals exact, keeps the keys that matter most for
 that type (named below), and states how many keys were dropped from which field. The statement
-goes in the entry beside `data`, in a new field `truncated`, so it cannot clash with a field or
+goes in the entry beside `data`, in the field `truncated`, so it cannot clash with a field or
 column name. Text over `maxTextLength` is cut and ends with `…`.
 
 ### Datasets split across jobs
@@ -277,9 +280,7 @@ about the findings it introduced. `total` and each `byRule` count are compared a
 ### Limits and budgets
 
 `maxKeys` caps `results`; errors are kept first, then warnings, then the rest. `total` and
-`byRule` stay exact. Until the entry has the `truncated` field proposed under
-[Budgets](#budgets), the built `sarif` converter rejects the entry instead when there are more
-findings by key than `maxKeys`.
+`byRule` stay exact. The entry's `truncated` says how many were dropped.
 
 ### Tests
 
@@ -469,9 +470,7 @@ Sizes are deterministic and compared with fixed thresholds in bytes.
 
 ### Limits and budgets
 
-`maxKeys` caps `files`; the largest files are kept first. `total` stays exact. Until the entry
-schema has `truncated`, the built converter rejects the entry instead when more files match than
-`maxKeys`.
+`maxKeys` caps `files`; the largest files are kept first. `total` stays exact.
 
 ### Tests
 
@@ -716,8 +715,6 @@ also benchmarked in this repository on real input (see the [plan](../PLAN.md), s
   members of archives such as packages.
 - Which published JUnit schemas the `junit` converter is tested against, and whether the TRX
   schema may be used in tests.
-- Whether the format version each source was read as is added to the entry schema.
-- Whether the entry schema gains the `truncated` field that states what a budget dropped.
 - Whether a duration column in a table may declare a unit, such as `ms`, rather than always
   holding nanoseconds; the root file schema gives `duration` no unit today.
 - Whether the CI timing shape meets decision 6's "per job and for the longest path": it records

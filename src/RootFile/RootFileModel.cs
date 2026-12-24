@@ -1,3 +1,5 @@
+using Diffra.Protocol;
+
 namespace Diffra.RootFile;
 
 /// <summary>A problem found while loading the root file, at a 1-based line and column.</summary>
@@ -21,7 +23,26 @@ public sealed record RootDataset(
     string? Unit,
     IReadOnlyDictionary<string, string> From,
     bool Keyed,
-    IReadOnlyList<string> Stratify);
+    IReadOnlyList<string> Stratify)
+{
+    /// <summary>The columns a table declares, or null to use its converter's own.</summary>
+    public IReadOnlyList<RootColumn>? Columns { get; init; }
+
+    /// <summary>Settings for the converter, by name.</summary>
+    public IReadOnlyDictionary<string, string> Options { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The workflow file that collects the dataset, or null when any may.</summary>
+    public string? Workflow { get; init; }
+
+    /// <summary>The members an enum dataset may hold.</summary>
+    public IReadOnlyList<string> Values { get; init; } = [];
+
+    /// <summary>The kind of a custom collection: map, set, ordered or distribution. Null for one value.</summary>
+    public string? CollectionKind { get; init; }
+}
+
+/// <summary>A declared table column. What it leaves out comes from the converter's default of the same name.</summary>
+public sealed record RootColumn(string Name, string? Source, MeasureKind? Kind, string? Unit, BetterDirection? Better);
 
 /// <summary>
 /// One dimension. <see cref="Values"/> lists the values the root file plans for, or is
@@ -44,7 +65,18 @@ public sealed record RootSettings(
     int? HistoryCommits,
     int? MaxKeys,
     int? MaxStrata,
-    int? MaxTextLength);
+    int? MaxTextLength)
+{
+    public const int DefaultHistoryCommits = 20;
+    public const int DefaultHistoryMinPoints = 10;
+    public const string DefaultHistoryBranch = "diffra-history";
+
+    /// <summary>Records a noisy measure needs in the window before it is judged.</summary>
+    public int? HistoryMinPoints { get; init; }
+
+    /// <summary>The branch history is stored on.</summary>
+    public string? HistoryBranch { get; init; }
+}
 
 /// <summary>A loaded root file whose cross-references all resolve.</summary>
 public sealed record RootFileDocument(

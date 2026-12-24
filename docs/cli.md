@@ -45,7 +45,7 @@ under the repository root ([Reading files](record.md#reading-files)): `files`, f
 for a `diffra/findings@1` dataset, which records the findings in SARIF 2.1.0 logs. For any other
 dataset type a number is given with
 `--value`, and `--from`, or giving no source, is saved as a rejected entry. `record` reads the
-root file from `--root-file`, then `DIFFRA_ROOT_FILE`, and checks the value against it.
+root file from `--root-file`, then `DIFFRA_ROOT_FILE`, then `diffra.yml` at the repository root, and checks the value against it.
 Every problem is saved in a rejected entry and `record` exits 0. It exits 2 when there is no
 usable dataset name, project, commit or job, or a repeated `--run-dir`, and 1 when no run folder
 can be found or the entries file cannot be written.

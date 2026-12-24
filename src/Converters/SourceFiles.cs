@@ -19,11 +19,10 @@ internal static partial class SourceFiles
     /// The files <paramref name="glob"/> matches under <paramref name="root"/>, in ordinal order.
     /// Every reason they cannot all be read is added to <paramref name="problems"/>: a glob that
     /// leaves the repository, a matched link, a folder that cannot be listed, more files than the
-    /// safety limit, no file at all, a count <paramref name="tooMany"/> refuses, or a file name
-    /// an entry cannot hold, in that order. Returns <see langword="null"/> when the glob itself is
+    /// safety limit, no file at all, or a file name an entry cannot hold, in that order. Returns <see langword="null"/> when the glob itself is
     /// refused.
     /// </summary>
-    public static FileGlobMatch? Find(string root, string glob, List<string> problems, Func<int, string?>? tooMany = null)
+    public static FileGlobMatch? Find(string root, string glob, List<string> problems, int maximumFiles = MaximumFiles)
     {
         var segments = FileGlob.Parse(glob, out var problem);
         if (segments is null)
@@ -32,7 +31,7 @@ internal static partial class SourceFiles
             return null;
         }
 
-        var match = FileGlob.Match(root, segments, MaximumFiles);
+        var match = FileGlob.Match(root, segments, maximumFiles);
         foreach (var link in match.Links)
         {
             problems.Add($"'{Display(link)}' is a link. Links are not followed, so that no file outside the repository is read; it was not read.");
@@ -45,7 +44,7 @@ internal static partial class SourceFiles
 
         if (match.OverLimit)
         {
-            problems.Add($"More than {MaximumFiles.ToString(CultureInfo.InvariantCulture)} files match '{glob}', the most one entry can read.");
+            problems.Add($"More than {maximumFiles.ToString(CultureInfo.InvariantCulture)} files match '{glob}', the most one entry can read.");
         }
         else if (match.Files.Count == 0 && match.Links.Count == 0 && match.Unreadable.Count == 0)
         {
@@ -53,10 +52,6 @@ internal static partial class SourceFiles
                 ? string.Empty
                 : $" {match.LinkedFolders.ToString(CultureInfo.InvariantCulture)} linked {(match.LinkedFolders == 1 ? "folder was" : "folders were")} not searched.";
             problems.Add($"No file matches '{glob}'.{folders}");
-        }
-        else if (tooMany?.Invoke(match.Files.Count) is { } over)
-        {
-            problems.Add(over);
         }
 
         foreach (var path in match.Files.Where(path => !IsSafePath(path)))
@@ -103,6 +98,37 @@ internal static partial class SourceFiles
         }
 
         return bytes;
+    }
+
+    /// <summary>Reads the matched files into memory, within the limits one file and one entry have.</summary>
+    public static List<InputFile>? ReadFiles(string root, IReadOnlyList<string> paths, string glob, List<string> problems)
+    {
+        const long fileLimit = SarifConverter.MaximumFileBytes;
+        const long entryLimit = SarifConverter.MaximumEntryBytes;
+        var files = new List<InputFile>(paths.Count);
+        long total = 0;
+        foreach (var path in paths)
+        {
+            try
+            {
+                using var stream = OpenRegular(Path.Combine(root, path));
+                total += stream.Length;
+                if (stream.Length > fileLimit || total > entryLimit)
+                {
+                    problems.Add($"'{path}' passes the limit of 64 MiB for one file or 256 MiB for all the files '{glob}' matches; it was not read.");
+                    return null;
+                }
+
+                files.Add(new InputFile(path, ReadAll(stream, stream.Length)));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                problems.Add($"'{path}' cannot be read: {exception.Message}");
+                return null;
+            }
+        }
+
+        return files;
     }
 
     // Opens a file to read. On Unix it is opened without blocking, because opening a named pipe

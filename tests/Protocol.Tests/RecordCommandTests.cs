@@ -159,8 +159,8 @@ public static class RecordCommandTests
             (["--name", "ratio", "--value", "12,5"], "'12,5' is not a number."),
             (["--name", "ratio", "--value", "1e999"], "has an exponent outside"),
             (["--name", "ratio", "--value", "1", "--from", "x.json"], "Give at most one source"),
-            (["--name", "ratio", "--from", "x.json"], "No converter is built yet for dataset type 'decimal'"),
-            (["--name", "ratio"], "No converter is built yet for dataset type 'decimal'"),
+            (["--name", "ratio", "--from", "x.json"], "No file matches 'x.json'"),
+            (["--name", "ratio"], "No file matches 'artifacts/metrics.json'"),
             (["--name", "packages", "--value", "1"], "has type 'diffra/size@1'; --value takes a number"),
             (["--name", "packages", "--unit", "B"], "--unit applies to --value only."),
             (["--name", "mode", "--value", "1"], "--value takes a number"),
@@ -471,14 +471,13 @@ public static class RecordCommandTests
         using var document = JsonDocument.Parse(File.ReadAllLines(kept.EntriesFile).Single());
         Equal("artifacts/a.nupkg", document.RootElement.GetProperty("sources")[0].GetProperty("path").GetString());
 
-        // A maxKeys budget the files pass rejects the entry, since the entry cannot yet state which
-        // keys a budget dropped.
+        // Past the maxKeys budget the entry keeps the largest files and states how many it dropped.
         using var budget = new Run(RootFile.Replace("\ndatasets:", "\nsettings: { limits: { maxKeys: 1 } }\ndatasets:", StringComparison.Ordinal));
         budget.MakeRepository();
         budget.Write("artifacts/a.nupkg", "1");
         budget.Write("artifacts/b.nupkg", "2");
         Equal(0, budget.Record("--name", "packages").ExitCode);
-        Equal(true, Problems(Single(budget.Entries()))[0].Contains("maxKeys budget of 1", StringComparison.Ordinal));
+        Equal(1, Single(budget.Entries()).Truncated["files"]);
     }
 
     // The findings dataset's SARIF files are read with the sarif converter, from the glob in the
@@ -553,12 +552,12 @@ public static class RecordCommandTests
             Equal("reports/a.sarif", document.RootElement.GetProperty("sources")[0].GetProperty("path").GetString());
         }
 
-        // More findings by key than maxKeys rejects the entry.
+        // More findings by key than maxKeys keeps the most severe and states how many it dropped.
         using var budget = new Run(RootFile.Replace("\ndatasets:", "\nsettings: { limits: { maxKeys: 1 } }\ndatasets:", StringComparison.Ordinal));
         budget.MakeRepository();
         budget.Write("reports/a.sarif", """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"t"}},"results":[{"ruleId":"A","message":{"text":"a"}},{"ruleId":"B","message":{"text":"b"}}]}]}""");
         Equal(0, budget.Record("--name", "lint").ExitCode);
-        Equal(true, Problems(Single(budget.Entries()))[0].Contains("maxKeys budget of 1", StringComparison.Ordinal));
+        Equal(1, Single(budget.Entries()).Truncated["results"]);
     }
 
     private static void KeepsTheEntriesFileWithinWhatMergeReads()

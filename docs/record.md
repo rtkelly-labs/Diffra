@@ -76,10 +76,9 @@ Built for the `files` converter of `diffra/size@1` and the `sarif` converter of
   entry, since reading one may never end, and so does a file whose length changes while it is
   read.
 - A folder the glob reaches that cannot be listed rejects the entry, so a total is never short.
-- More than 1,000 matched files reject the entry before any file is read. For `files`, the root
-  file's `maxKeys` budget also rejects the entry when more files match: keeping only the largest
-  files needs the `truncated` field [Dataset types](datasets.md#budgets) proposes, which the
-  entry schema does not have yet.
+- More than 1,000 matched files reject the entry before any file is read. When more files
+  match than the root file's `maxKeys` budget, the largest are kept and `truncated` states how many
+  were dropped ([Dataset types](datasets.md#budgets)).
 - For `files`, the files are read in ordinal path order. Each is read once, for its length and
   its SHA-256 digest, and the entry holds every file as a source and
   `{ "files": { "<path>": { "value": "<bytes>" } }, "total": { "value": "<bytes>" } }` as its
@@ -153,7 +152,8 @@ The `sarif` converter reads SARIF 2.1.0 logs, as CodeQL and Ruff write them:
   written when there was more than one. Two findings whose parts differ but join to the same key,
   or two tool and rule pairs that join to the same `byRule` key, reject the entry.
 - `total` and each `byRule` count include every result, whatever its `kind` or level.
-- More findings by key than the root file's `maxKeys` budget reject the entry, as for size.
+- When there are more findings by key than the root file's `maxKeys` budget, the most severe are kept,
+  as for size.
 - The findings kept in one entry hold at most 64 Mi characters of keys, `byRule` keys, paths,
   fingerprints and messages, a safety limit counted as each finding is kept; passing it rejects the entry, and the
   rest of the logs are not read.
@@ -175,7 +175,7 @@ The `sarif` converter reads SARIF 2.1.0 logs, as CodeQL and Ruff write them:
 | Job | `--job`, then `DIFFRA_JOB`; attempt from `--attempt`, then `DIFFRA_JOB_ATTEMPT`, then 1. |
 | Dimensions | `--dimension <name>=<value>`, repeatable, then `DIFFRA_DIMENSION_<NAME>`. |
 | Run folder | `--run-dir`, then `DIFFRA_RUN_DIR`, then `diffra/run` under the repository's Git directory, which is never tracked. |
-| Root file | `--root-file`, then `DIFFRA_ROOT_FILE`. The root file's name in a repository is not decided, so there is no default; without one the entry is rejected. |
+| Root file | `--root-file`, then `DIFFRA_ROOT_FILE`, then `diffra.yml` at the repository root. Without one the entry is rejected. |
 
 An environment variable that is set but empty counts as not set, as does an empty `--run-dir`.
 

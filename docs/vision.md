@@ -83,29 +83,20 @@ the owner does not own tests whether the setup works for someone else.
 
 ## What exists today
 
-Most of the above is direction, not code. The current .NET CLI accepts a bounded structured
-numeric payload. `collect` creates Evidence, `diff` records a Delta against a supplied Baseline reference, whose trust fields remain from the
-earlier design although the promotion code that went with them has been removed;
-`eval` creates an Assessment under separate rules, and `report` renders the result as HTML, JSON
-or Markdown, and as the one-screen comment and agent formats headed by an attention level.
-Nothing posts the comment yet. `bundle` moves evidence through a content-addressed store, and
-`present` builds and serves a review bundle. The root file has a schema and a loader that checks
-its cross-references, which `diffra record` uses; `diffra merge` reads the `fail-on`
-setting and fails the step on a required dataset not collected when it is `warn`, and on one
-recorded as failed when it is `fail` or `warn`; and `diffra record` records a number given with `--value`, or a skipped or failed dataset,
-checked against the root file, keeping the job's entries file within the size `diffra merge`
-reads by saving an entry that would cross it as a rejected entry instead, and `diffra merge`
-merges the entries files of every job,
-reporting every disagreement in values or statuses, naming each job involved, and listing the
-planned datasets no job collected. Nothing yet carries the jobs' files to a collecting job or
-writes the merged entries to history. Three dataset types have built-in converters: `diffra/size@1` (`files`, with which `record` reads the files a dataset's `from` names and records each file's length and the total), `diffra/findings@1` (`sarif`, which reads SARIF 2.1.0 logs and keys each finding by tool, rule, path and fingerprint), and `diffra/arch-graph@1` (`jgf-arch`, `scip`, `depcruise` and `go-list`, which normalize module dependency graphs into a JGF v2.1 + SCIP profile with deterministic Tarjan SCC cycles, layer crossings and instability metrics). `diffra arch` (`convert`, `view`, `diff`) converts those formats, renders current system state, and diffs project shape across commits in static-safe HTML (system state + diff overlay SVG), SVG, Markdown, PR Comment, Agent Markdown and verified Delta v1.
-No converter exists yet for test results, coverage, tables or flame graphs, so `record` cannot yet read the files `from` names
-for those types. The names Evidence, Delta and Assessment come from the earlier design; the
-glossary gives the words that replace them. The [sample
-workflow](../examples/sample-project/workflow/) contains inputs and checked-in outputs, the
-[protocol](protocol.md) describes the current document shapes, and the [CLI reference](cli.md)
-the commands. The [feature status](README.md#feature-status) table shows what is a command, what
-is a library API only, and what is planned.
+The rest of this page is the direction. This is what is built:
+
+- **Root file**: a schema, and a loader that checks what refers to what.
+- **`diffra record` and `diffra merge`**: record a value, or the files a tool wrote, and merge what every job
+  recorded, naming every disagreement and every planned dataset that is missing.
+- **Converters**: a registry of every type and format,
+  with file sizes, SARIF findings and module graphs so far.
+  What a limit leaves out is counted and said.
+
+The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and
+Assessment documents, names from the first design; the [glossary](glossary.md) has the words that replace them.
+`diffra arch` converts, draws and compares module graphs. The [protocol](protocol.md) describes the documents, the
+[CLI reference](cli.md) the commands, and [feature status](README.md#feature-status) says for each capability
+whether a command runs it.
 
 The root [VISION.md](../VISION.md) is the original design handover. It describes an earlier
 design built around a trusted baseline and approval, and is kept as history.

@@ -141,7 +141,9 @@ internal static partial class RecordCommand
         string? Reason,
         bool Replaces,
         IReadOnlyList<ConverterSource> Sources,
-        string? Data);
+        string? Data,
+        IReadOnlyDictionary<string, int> Truncated,
+        IReadOnlyList<string> Notes);
 
     // Every option, by name without the dashes, with its values in the order given. A flag has
     // one empty value per use.
@@ -286,7 +288,7 @@ internal static partial class RecordCommand
 
     // The repository root: the nearest folder, from the current one up, that holds .git, a folder
     // or, in a linked worktree, a file.
-    private static string? FindRepositoryRoot(string start)
+    internal static string? FindRepositoryRoot(string start)
     {
         for (var current = new DirectoryInfo(start); current is not null; current = current.Parent)
         {
@@ -334,8 +336,14 @@ internal static partial class RecordCommand
         var path = First(given, "root-file") ?? Environment("DIFFRA_ROOT_FILE");
         if (string.IsNullOrEmpty(path))
         {
-            problems.Add("No root file was given: give --root-file or set DIFFRA_ROOT_FILE.");
-            return null;
+            var found = DefaultRootFile();
+            if (found is null)
+            {
+                problems.Add($"No root file was given: give --root-file, set DIFFRA_ROOT_FILE, or add {RootFileLoader.DefaultFileName} at the repository root.");
+                return null;
+            }
+
+            path = found;
         }
 
         RootFileLoadResult result;
@@ -356,6 +364,21 @@ internal static partial class RecordCommand
         }
 
         return result.Document;
+    }
+
+    // diffra.yml at the repository root, or null when there is none.
+    private static string? DefaultRootFile()
+    {
+        try
+        {
+            var root = FindRepositoryRoot(Directory.GetCurrentDirectory());
+            var path = root is null ? null : Path.Combine(root, RootFileLoader.DefaultFileName);
+            return File.Exists(path) ? path : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     // The dimensions as given: each --dimension, then DIFFRA_DIMENSION_<NAME> for each dimension the
@@ -499,62 +522,29 @@ internal static partial class RecordCommand
             read = ReadFiles(target, First(given, "from"), document.Settings, problems);
         }
 
-        return new Source(status, canonical, unit, key, reason, replaces, read?.Sources ?? [], read?.Data);
+        return new Source(status, canonical, unit, key, reason, replaces, read?.Sources ?? [], read?.Data, read?.Truncated ?? new Dictionary<string, int>(), read?.Notes ?? []);
     }
 
     // Reads the files the dataset's from names, or --from instead of its glob, with the converter
     // from names. Globs are relative to the repository root.
     private static ConverterResult? ReadFiles(RootDataset dataset, string? from, RootSettings settings, List<string> problems)
     {
-        string? converterName;
-        string? glob;
-        if (dataset.TypeName == SizeConverter.DatasetType)
+        var custom = DatasetCatalog.Find(dataset.TypeName) is null;
+        var available = custom ? [ConverterRegistry.Payload] : ConverterRegistry.For(dataset.TypeName);
+        var matched = available.Where(candidate => dataset.From.ContainsKey(candidate.Name)).ToList();
+        if (matched.Count != 1)
         {
-            if (!dataset.From.TryGetValue(SizeConverter.Name, out glob))
-            {
-                problems.Add($"Dataset '{dataset.Name}' does not read from '{SizeConverter.Name}', the converter for {SizeConverter.DatasetType}.");
-                return null;
-            }
-
-            converterName = SizeConverter.Name;
-        }
-        else if (dataset.TypeName == ArchGraphConverter.DatasetType)
-        {
-            var matched = dataset.From
-                .Where(kv => ArchGraphConverter.SupportedFormats.Contains(kv.Key, StringComparer.Ordinal))
-                .OrderBy(kv => kv.Key, StringComparer.Ordinal)
-                .ToList();
-            if (matched.Count == 0)
-            {
-                problems.Add($"Dataset '{dataset.Name}' does not read from a supported converter ({string.Join(", ", ArchGraphConverter.SupportedFormats)}) for {ArchGraphConverter.DatasetType}.");
-                return null;
-            }
-
-            if (matched.Count > 1)
-            {
-                problems.Add($"Dataset '{dataset.Name}' declares multiple architecture converters ({string.Join(", ", matched.Select(kv => kv.Key))}); declare exactly one converter for {ArchGraphConverter.DatasetType}.");
-                return null;
-            }
-
-            converterName = matched[0].Key;
-            glob = matched[0].Value;
-        }
-        else if (dataset.TypeName == SarifConverter.DatasetType)
-        {
-            if (!dataset.From.TryGetValue(SarifConverter.Name, out glob))
-            {
-                problems.Add($"Dataset '{dataset.Name}' does not read from '{SarifConverter.Name}', the converter for {SarifConverter.DatasetType}.");
-                return null;
-            }
-
-            converterName = SarifConverter.Name;
-        }
-        else
-        {
-            problems.Add($"No converter is built yet for dataset type '{dataset.TypeName}', so its files cannot be read; give the number with --value.");
+            var names = string.Join(", ", available.Select(candidate => candidate.Name));
+            problems.Add(dataset.From.ContainsKey("value")
+                ? $"Dataset '{dataset.Name}' is not read from a file; give the number with --value."
+                : matched.Count == 0
+                    ? $"Dataset '{dataset.Name}' does not read from a converter for {dataset.TypeName}: {names}."
+                    : $"Dataset '{dataset.Name}' declares multiple converters ({string.Join(", ", matched.Select(candidate => candidate.Name))}); declare exactly one for {dataset.TypeName}.");
             return null;
         }
 
+        var converter = matched[0];
+        var glob = dataset.From[converter.Name];
         string? root;
         try
         {
@@ -572,14 +562,46 @@ internal static partial class RecordCommand
             return null;
         }
 
-        var result = dataset.TypeName switch
+        var result = converter.Read(root, from ?? glob, new ConverterContext
         {
-            SarifConverter.DatasetType => SarifConverter.Read(root, from ?? glob, settings.MaxKeys, settings.MaxTextLength),
-            SizeConverter.DatasetType => SizeConverter.Read(root, from ?? glob, settings.MaxKeys),
-            _ => ArchGraphConverter.Read(root, converterName, from ?? glob, settings.MaxKeys),
-        };
+            Root = root,
+            Dataset = dataset.Name,
+            MaximumKeys = settings.MaxKeys,
+            MaximumTextLength = settings.MaxTextLength,
+            Columns = Columns(dataset, converter, problems),
+            Options = dataset.Options,
+        });
         problems.AddRange(result.Problems);
         return result;
+    }
+
+    // The columns the dataset declares, each completed from the converter's default of the same name.
+    private static List<ColumnDefinition>? Columns(RootDataset dataset, FormatConverter converter, List<string> problems)
+    {
+        if (dataset.Columns is null)
+        {
+            return null;
+        }
+
+        var columns = new List<ColumnDefinition>();
+        foreach (var column in dataset.Columns)
+        {
+            var known = converter.DefaultColumns.FirstOrDefault(candidate => candidate.Name == column.Name);
+            if (known is null && column.Kind is null)
+            {
+                problems.Add($"Column '{column.Name}' of dataset '{dataset.Name}' is not one of {converter.Name}'s default columns, so it must give a 'type'.");
+                continue;
+            }
+
+            columns.Add(new ColumnDefinition(
+                column.Name,
+                column.Source ?? known?.Source ?? column.Name,
+                column.Kind ?? known!.Kind,
+                column.Unit ?? known?.Unit,
+                column.Better ?? known?.Better ?? BetterDirection.None));
+        }
+
+        return columns;
     }
 
     // The unit a dataset is measured in: the one it declares, or B for bytes, whose unit is fixed.
@@ -756,6 +778,7 @@ internal static partial class RecordCommand
                     WriteSources(writer, source.Sources);
                     writer.WritePropertyName("data");
                     writer.WriteRawValue(source.Data);
+                    WriteAbout(writer, source);
                     return;
                 }
 
@@ -852,6 +875,32 @@ internal static partial class RecordCommand
         });
     }
 
+    // What a budget dropped, and what the converter noted.
+    private static void WriteAbout(Utf8JsonWriter writer, Source source)
+    {
+        if (source.Truncated.Count > 0)
+        {
+            writer.WriteStartObject("truncated");
+            foreach (var (field, count) in source.Truncated.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                writer.WriteNumber(field, count);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        if (source.Notes.Count > 0)
+        {
+            writer.WriteStartArray("notes");
+            foreach (var note in source.Notes)
+            {
+                writer.WriteStringValue(note);
+            }
+
+            writer.WriteEndArray();
+        }
+    }
+
     private static void WriteSources(Utf8JsonWriter writer, IReadOnlyList<ConverterSource> sources)
     {
         writer.WriteStartArray("sources");
@@ -861,6 +910,11 @@ internal static partial class RecordCommand
             writer.WriteString("path", source.Path);
             writer.WriteString("format", source.Format);
             writer.WriteString("sha256", source.Sha256);
+            if (source.FormatVersion is not null)
+            {
+                writer.WriteString("formatVersion", source.FormatVersion);
+            }
+
             writer.WriteEndObject();
         }
 
@@ -945,9 +999,12 @@ internal static partial class RecordCommand
             return files;
         }
 
-        return sources[0].GetProperty("format").GetString() == SarifConverter.Name
-            ? $"{files}, {value.GetString()} {(value.GetString() == "1" ? "finding" : "findings")}"
-            : $"{files}, {value.GetString()} B in total";
+        var format = sources[0].GetProperty("format").GetString();
+        var type = ConverterRegistry.All.FirstOrDefault(converter => converter.Name == format)?.DatasetType;
+        var unit = type is null ? null : DatasetCatalog.Find(type)?.Field("total")?.Unit;
+        return unit is null
+            ? $"{files}, {value.GetString()} B in total"
+            : $"{files}, {value.GetString()} {(value.GetString() == "1" ? unit[..^1] : unit)}";
     }
 
     private static IEnumerable<string> Problems(RecordEntry entry)

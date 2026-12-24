@@ -43,7 +43,9 @@ public sealed class RecordEntry
         EntryStatus status,
         bool replaces,
         EntryValue? value,
-        JsonElement? data)
+        JsonElement? data,
+        IReadOnlyDictionary<string, int> truncated,
+        IReadOnlyList<string> notes)
     {
         Json = json;
         Project = project;
@@ -57,6 +59,8 @@ public sealed class RecordEntry
         Replaces = replaces;
         Value = value;
         Data = data;
+        Truncated = truncated;
+        Notes = notes;
     }
 
     /// <summary>The entry as one line of compact JSON, without a line break.</summary>
@@ -86,6 +90,12 @@ public sealed class RecordEntry
     /// <summary>The typed values a converter read, when the entry was recorded from files.</summary>
     public JsonElement? Data { get; }
 
+    /// <summary>How many keys a budget dropped from each field of <see cref="Data"/>.</summary>
+    public IReadOnlyDictionary<string, int> Truncated { get; }
+
+    /// <summary>What the converter noted about the data.</summary>
+    public IReadOnlyList<string> Notes { get; }
+
     /// <summary>
     /// A string that is equal for two entries exactly when their project, dataset, key and
     /// dimensions are equal. Rejected entries have one too, built from what was given.
@@ -107,7 +117,7 @@ public static partial class RecordEntries
     private static readonly HashSet<string> TopLevelFields = new(StringComparer.Ordinal)
     {
         "schema", "project", "dataset", "commit", "job", "dimensions", "key", "status", "replaces",
-        "value", "sources", "data", "reason", "input", "problems",
+        "value", "sources", "data", "truncated", "notes", "reason", "input", "problems",
     };
 
     /// <summary>
@@ -194,7 +204,11 @@ public static partial class RecordEntries
             ParseStatus(root.GetProperty("status").GetString()!),
             root.TryGetProperty("replaces", out _),
             value,
-            root.TryGetProperty("data", out var data) ? data.Clone() : null);
+            root.TryGetProperty("data", out var data) ? data.Clone() : null,
+            root.TryGetProperty("truncated", out var truncated)
+                ? truncated.EnumerateObject().ToDictionary(field => field.Name, field => field.Value.GetInt32(), StringComparer.Ordinal)
+                : new Dictionary<string, int>(),
+            root.TryGetProperty("notes", out var notes) ? [.. notes.EnumerateArray().Select(note => note.GetString()!)] : []);
     }
 
     /// <summary>The token an entry uses for a status.</summary>
@@ -422,6 +436,21 @@ public static partial class RecordEntries
             problems.Add("'data' must be an object or an array.");
         }
 
+        if (root.TryGetProperty("truncated", out var truncated))
+        {
+            CheckTruncated(truncated, problems);
+        }
+
+        if (root.TryGetProperty("notes", out var notes))
+        {
+            CheckNotes(notes, problems);
+        }
+
+        if (!root.TryGetProperty("data", out _) && (root.TryGetProperty("truncated", out _) || root.TryGetProperty("notes", out _)))
+        {
+            problems.Add("'truncated' and 'notes' describe 'data', so an entry without data must not have them.");
+        }
+
         if (root.TryGetProperty("reason", out var reason))
         {
             CheckText(reason, "reason", problems);
@@ -440,6 +469,37 @@ public static partial class RecordEntries
         if (status is not null)
         {
             CheckStatusRules(root, status, problems);
+        }
+    }
+
+    private static void CheckTruncated(JsonElement truncated, List<string> problems)
+    {
+        if (truncated.ValueKind != JsonValueKind.Object || !truncated.EnumerateObject().Any())
+        {
+            problems.Add("'truncated' must be an object of the keys dropped from each field, and is omitted when none were.");
+            return;
+        }
+
+        foreach (var field in truncated.EnumerateObject())
+        {
+            if (!NamePattern().IsMatch(field.Name) || field.Value.ValueKind != JsonValueKind.Number || !field.Value.TryGetInt32(out var count) || count < 1)
+            {
+                problems.Add($"'truncated.{field.Name}' must be a field name with a whole number of dropped keys, at least 1.");
+            }
+        }
+    }
+
+    private static void CheckNotes(JsonElement notes, List<string> problems)
+    {
+        if (notes.ValueKind != JsonValueKind.Array || notes.GetArrayLength() is < 1 or > 50)
+        {
+            problems.Add("'notes' must be a list of 1 to 50 texts.");
+            return;
+        }
+
+        foreach (var note in notes.EnumerateArray())
+        {
+            CheckText(note, "notes", problems);
         }
     }
 
@@ -663,7 +723,7 @@ public static partial class RecordEntries
 
         foreach (var property in source.EnumerateObject())
         {
-            if (property.Name is not ("path" or "format" or "sha256"))
+            if (property.Name is not ("path" or "format" or "sha256" or "formatVersion"))
             {
                 problems.Add($"'{path}.{property.Name}' is not a source field.");
             }
@@ -687,6 +747,11 @@ public static partial class RecordEntries
             || !OptionPattern().IsMatch(format.GetString()!))
         {
             problems.Add($"'{path}.format' must name a converter, such as 'junit'.");
+        }
+
+        if (source.TryGetProperty("formatVersion", out var version))
+        {
+            CheckTrimmed(version, $"{path}.formatVersion", 100, problems);
         }
 
         if (!source.TryGetProperty("sha256", out var digest))

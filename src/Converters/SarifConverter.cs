@@ -89,8 +89,8 @@ public static class SarifConverter
     /// <summary>
     /// Reads the SARIF files <paramref name="glob"/> matches under <paramref name="root"/>. More
     /// findings by key than <paramref name="maximumKeys"/>, the root file's <c>maxKeys</c> budget,
-    /// rejects the entry, because the entry schema cannot yet state which keys a budget dropped. A
-    /// message longer than <paramref name="maximumTextLength"/> is cut and ends with <c>…</c>.
+    /// keeps the most severe and counts the rest as truncated; the counts stay exact. A message longer
+    /// than <paramref name="maximumTextLength"/> is cut and ends with <c>…</c>.
     /// </summary>
     public static ConverterResult Read(string root, string glob, int? maximumKeys, int? maximumTextLength) =>
         Read(root, glob, maximumKeys, maximumTextLength, MaximumFileBytes, MaximumEntryBytes);
@@ -147,7 +147,7 @@ public static class SarifConverter
                 break;
             }
 
-            sources.Add(new ConverterSource(path, Name, Convert.ToHexStringLower(SHA256.HashData(bytes))));
+            sources.Add(new ConverterSource(path, Name, System.Convert.ToHexStringLower(SHA256.HashData(bytes))));
             var fileProblems = new FileProblems();
             var work = new WorkBudget(bytes.Length, workAllowance);
             new LogReader(path, root, maximumTextLength, findings, fill, work, fileProblems).ReadFile(bytes);
@@ -164,13 +164,49 @@ public static class SarifConverter
             findings.Check(problems);
         }
 
-        if (problems.Count == 0 && maximumKeys is { } budget && findings.Keys > budget)
+        return Finish(sources, findings, problems, maximumKeys);
+    }
+
+    /// <summary>Converts files already read, such as those dropped on a page. Paths stay as the log gives them.</summary>
+    internal static ConverterResult Convert(IReadOnlyList<InputFile> files, ConverterContext context)
+    {
+        var problems = new List<string>();
+        var sources = new List<ConverterSource>(files.Count);
+        var findings = new Findings(MaximumKeptCharacters);
+        var fill = new FillBudget(MaximumFilledCharacters);
+        foreach (var file in files)
         {
-            problems.Add($"The files '{glob}' matches hold {findings.Keys.ToString(CultureInfo.InvariantCulture)} findings by key, more than the root file's maxKeys budget of {budget.ToString(CultureInfo.InvariantCulture)}. "
-                + "Keeping only the errors and warnings needs the entry to state what was dropped, which the entry schema cannot do yet; narrow the glob or raise maxKeys.");
+            sources.Add(new ConverterSource(file.Path, Name, System.Convert.ToHexStringLower(SHA256.HashData(file.Bytes))));
+            var fileProblems = new FileProblems();
+            var work = new WorkBudget(file.Bytes.Length, WorkAllowance);
+            new LogReader(file.Path, context.Root ?? "/", context.MaximumTextLength, findings, fill, work, fileProblems).ReadFile(file.Bytes);
+            fileProblems.CopyTo(problems, file.Path);
+            if (fill.Exceeded || findings.Exceeded || work.Exceeded)
+            {
+                break;
+            }
         }
 
-        return problems.Count > 0 ? new ConverterResult(sources, null, problems) : new ConverterResult(sources, findings.Write(), []);
+        if (problems.Count == 0)
+        {
+            findings.Check(problems);
+        }
+
+        return Finish(sources, findings, problems, context.MaximumKeys);
+    }
+
+    private static ConverterResult Finish(List<ConverterSource> sources, Findings findings, List<string> problems, int? maximumKeys)
+    {
+        if (problems.Count > 0)
+        {
+            return new ConverterResult(sources, null, problems);
+        }
+
+        var budget = maximumKeys ?? DatasetBuilder.DefaultMaximumKeys;
+        return new ConverterResult(sources.ConvertAll(source => source with { FormatVersion = Version }), findings.Write(budget), [])
+        {
+            Truncated = findings.Keys > budget ? new Dictionary<string, int> { ["results"] = findings.Keys - budget } : new Dictionary<string, int>(),
+        };
     }
 
     // A byte count as a problem states it: whole MiB when it is a whole number of them.
@@ -296,8 +332,12 @@ public static class SarifConverter
         // { "byRule": { "<tool>/<rule>": { "value": n } },
         //   "results": { "<key>": { "value": { "level", "line", "message", "occurrences", "path", "rule", "tool" } } },
         //   "total": { "value": n } }
-        public string Write()
+        public string Write(int budget)
         {
+            // Errors are kept first, then warnings, then the rest.
+            var kept = results.Count <= budget
+                ? null
+                : results.OrderBy(result => Severity(result.Value.Kept.Level)).ThenBy(result => result.Key, StringComparer.Ordinal).Take(budget).Select(result => result.Key).ToHashSet(StringComparer.Ordinal);
             using var stream = new MemoryStream();
             using (var writer = new Utf8JsonWriter(stream, WriterOptions))
             {
@@ -314,6 +354,11 @@ public static class SarifConverter
                 writer.WriteStartObject("results");
                 foreach (var (key, (finding, occurrences)) in results)
                 {
+                    if (kept is not null && !kept.Contains(key))
+                    {
+                        continue;
+                    }
+
                     writer.WriteStartObject(key);
                     writer.WriteStartObject("value");
                     writer.WriteString("level", finding.Level);
@@ -1112,7 +1157,7 @@ public static class SarifConverter
         {
             work.Charge(message.Length);
             var text = new string([.. message.Where(character => !char.IsAsciiDigit(character))]);
-            return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(SourceFiles.Display(text))));
+            return System.Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(SourceFiles.Display(text))));
         }
 
         // The repository-relative path and start line of the result's first location.

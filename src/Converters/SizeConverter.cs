@@ -6,15 +6,6 @@ using System.Text.Json;
 
 namespace Diffra.Converters;
 
-/// <summary>One file a converter read: its repository-relative path, the converter and its SHA-256 digest.</summary>
-public sealed record ConverterSource(string Path, string Format, string Sha256);
-
-/// <summary>
-/// What a converter read: every file it read, and either the entry's <c>data</c> as JSON or the
-/// problems that reject the entry.
-/// </summary>
-public sealed record ConverterResult(IReadOnlyList<ConverterSource> Sources, string? Data, IReadOnlyList<string> Problems);
-
 /// <summary>
 /// The <c>files</c> converter for <c>diffra/size@1</c> (docs/datasets.md): the length of every
 /// file a glob matches, keyed by repository-relative path, and their total. It does not parse what
@@ -34,25 +25,22 @@ public static class SizeConverter
     private static readonly JsonWriterOptions WriterOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>
-    /// Reads the files <paramref name="glob"/> matches under <paramref name="root"/>. More files
-    /// than <paramref name="maximumKeys"/>, the root file's <c>maxKeys</c> budget, rejects the
-    /// entry, because the entry schema cannot yet state which keys a budget dropped.
+    /// Reads the files <paramref name="glob"/> matches under <paramref name="root"/>. More files than
+    /// <paramref name="maximumKeys"/>, the root file's <c>maxKeys</c> budget, keeps the largest and
+    /// counts the rest as truncated; the total stays exact.
     /// </summary>
     public static ConverterResult Read(string root, string glob, int? maximumKeys)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(glob);
         var problems = new List<string>();
-        var match = SourceFiles.Find(root, glob, problems, count => maximumKeys is { } budget && count > budget
-            ? $"{count.ToString(CultureInfo.InvariantCulture)} files match '{glob}', more than the root file's maxKeys budget of {budget.ToString(CultureInfo.InvariantCulture)}. "
-                + "Keeping only the largest needs the entry to state what was dropped, which the entry schema cannot do yet; narrow the glob or raise maxKeys."
-            : null);
-        return problems.Count > 0 || match is null ? Rejected([], [.. problems]) : Convert(root, match.Files);
+        var match = SourceFiles.Find(root, glob, problems);
+        return problems.Count > 0 || match is null ? Rejected([], [.. problems]) : Convert(root, match.Files, maximumKeys);
     }
 
     // Reads the given repository-relative files, in ordinal order whatever order they are given
     // in, and returns their sources and data. It trusts its paths: Read checks them first.
-    internal static ConverterResult Convert(string root, IEnumerable<string> paths)
+    internal static ConverterResult Convert(string root, IEnumerable<string> paths, int? maximumKeys = null)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(paths);
@@ -79,12 +67,20 @@ public static class SizeConverter
             return Rejected(sources, "No file was given to read.");
         }
 
-        return new ConverterResult(sources, Data(sources, lengths), []);
+        var budget = maximumKeys ?? DatasetBuilder.DefaultMaximumKeys;
+        var dropped = sources.Count - budget;
+        return new ConverterResult(sources, Data(sources, lengths, budget), [])
+        {
+            Truncated = dropped > 0 ? new Dictionary<string, int> { ["files"] = dropped } : new Dictionary<string, int>(),
+        };
     }
 
     // The data, with keys in ordinal order: { "files": { path: { "value": n } }, "total": { "value": n } }.
-    private static string Data(List<ConverterSource> sources, List<long> lengths)
+    private static string Data(List<ConverterSource> sources, List<long> lengths, int budget)
     {
+        var kept = Enumerable.Range(0, sources.Count)
+            .OrderByDescending(index => lengths[index]).ThenBy(index => sources[index].Path, StringComparer.Ordinal)
+            .Take(budget).ToHashSet();
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, WriterOptions))
         {
@@ -93,10 +89,15 @@ public static class SizeConverter
             decimal total = 0;
             for (var index = 0; index < sources.Count; index++)
             {
+                total += lengths[index];
+                if (!kept.Contains(index))
+                {
+                    continue;
+                }
+
                 writer.WriteStartObject(sources[index].Path);
                 writer.WriteString("value", lengths[index].ToString(CultureInfo.InvariantCulture));
                 writer.WriteEndObject();
-                total += lengths[index];
             }
 
             writer.WriteEndObject();

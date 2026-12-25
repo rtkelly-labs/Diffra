@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "diffra": { "command": "diffra", "args": ["mcp"] }
+  }
+}

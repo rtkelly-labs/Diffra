@@ -1,0 +1,30 @@
+{
+  "name": "diffra",
+  "displayName": "Diffra",
+  "description": "The schema of diffra.yml, and commands to check it, compare the current branch and open a result.",
+  "version": "0.1.0",
+  "publisher": "rtkelly-labs",
+  "license": "MIT",
+  "private": true,
+  "repository": { "type": "git", "url": "https://github.com/rtkelly-labs/Diffra.git", "directory": "integrations/vscode" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Linters", "Testing"],
+  "activationEvents": ["workspaceContains:diffra.yml"],
+  "main": "./extension.js",
+  "extensionDependencies": ["redhat.vscode-yaml"],
+  "capabilities": { "untrustedWorkspaces": { "supported": false } },
+  "contributes": {
+    "commands": [
+      { "command": "diffra.check", "title": "Diffra: Check the root file" },
+      { "command": "diffra.compare", "title": "Diffra: Compare the current commit" },
+      { "command": "diffra.open", "title": "Diffra: Open a result" }
+    ],
+    "configuration": {
+      "title": "Diffra",
+      "properties": {
+        "diffra.path": { "type": "string", "default": "diffra", "scope": "machine", "description": "The diffra program." },
+        "diffra.target": { "type": "string", "default": "main", "description": "The branch changes go to." }
+      }
+    }
+  }
+}

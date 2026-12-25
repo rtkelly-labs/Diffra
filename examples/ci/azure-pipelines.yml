@@ -1,0 +1,57 @@
+trigger: [main]
+pr: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  DIFFRA_PROJECT: main
+  DIFFRA_RUN_DIR: $(Agent.TempDirectory)/diffra
+  DIFFRA_DEFAULT_BRANCH: main
+
+jobs:
+  - job: test
+    steps:
+      - task: UseDotNet@2
+        inputs: { version: 10.0.x }
+      - script: |
+          dotnet tool install --global Diffra.Cli --prerelease
+          dotnet tool install --global Diffra.Connect --prerelease
+        displayName: Install Diffra
+      - script: dotnet test --logger trx --results-directory artifacts/test-results
+        displayName: Test
+      - script: |
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          eval "$(diffra-connect env --format shell)"
+          diffra record --name tests
+        displayName: Record
+        condition: always()
+      - publish: $(Agent.TempDirectory)/diffra/entries
+        artifact: diffra-entries-test
+        condition: always()
+
+  - job: diffra
+    dependsOn: test
+    condition: always()
+    steps:
+      # The project's build service needs the rights "Contribute" and "Contribute to pull requests".
+      - checkout: self
+      - task: UseDotNet@2
+        inputs: { version: 10.0.x }
+      - download: current
+        artifact: diffra-entries-test
+      - script: |
+          dotnet tool install --global Diffra.Cli --prerelease
+          dotnet tool install --global Diffra.Connect --prerelease
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          diffra-connect fetch
+          eval "$(diffra-connect env --format shell)"
+          diffra compare --entries "$(Pipeline.Workspace)/diffra-entries-test" -o diffra-result
+          diffra-connect comment diffra-result
+          diffra-connect check diffra-result
+          diffra-connect publish diffra-result/record.json
+        displayName: Compare
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      - publish: diffra-result
+        artifact: diffra-result

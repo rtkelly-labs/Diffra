@@ -99,7 +99,7 @@ public static class CommandTests
         bench.Git.Text("remote", "add", "other", "https://git.example.com/o/r");
         using var client = new HttpClient(new FakeService());
         var session = new Session(new Variables(bench.Variables), client, TextWriter.Null, TextWriter.Null, bench.Root);
-        var git = session.RemoteGit(null, HostList.Ci[0], "origin");
+        var git = session.RemoteGit(null, HostList.FindCi("github", new Variables(bench.Variables)), "origin");
         Check.Equal("Authorization: Basic " + Convert.ToBase64String("x-access-token:secret"u8), git.Text("config", "--get-urlmatch", "http.extraheader", "https://github.com/o/r"));
         Check.Equal(null, git.TryText("config", "--get-urlmatch", "http.extraheader", "https://git.example.com/o/r"));
         Check.Equal(null, bench.Git.TryText("config", "--get-regexp", "extraheader"), "nothing is written to the clone");

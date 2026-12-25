@@ -1,0 +1,44 @@
+image: mcr.microsoft.com/dotnet/sdk:10.0
+
+definitions:
+  steps:
+    - step: &test
+        name: test
+        script:
+          - dotnet test --logger trx --results-directory artifacts/test-results
+        after-script:
+          - dotnet tool install --global Diffra.Cli --prerelease
+          - dotnet tool install --global Diffra.Connect --prerelease
+          - export PATH="$PATH:$HOME/.dotnet/tools" DIFFRA_PROJECT=main DIFFRA_RUN_DIR="$BITBUCKET_CLONE_DIR/diffra-run"
+          - eval "$(diffra-connect env --format shell)"
+          - diffra record --name tests
+        artifacts:
+          upload:
+            - name: diffra-entries
+              type: shared
+              capture-on: always
+              paths: [diffra-run/entries/**]
+    # BITBUCKET_TOKEN is a secured variable: a repository access token that may write to pull requests and the repository.
+    - step: &diffra
+        name: diffra
+        script:
+          - dotnet tool install --global Diffra.Cli --prerelease
+          - dotnet tool install --global Diffra.Connect --prerelease
+          - export PATH="$PATH:$HOME/.dotnet/tools" DIFFRA_PROJECT=main DIFFRA_DEFAULT_BRANCH=main
+          - diffra-connect fetch
+          - eval "$(diffra-connect env --format shell)"
+          - diffra compare --entries diffra-run/entries -o diffra-result
+          - diffra-connect comment diffra-result
+          - diffra-connect check diffra-result
+          - diffra-connect publish diffra-result/record.json
+        artifacts: [diffra-result/**]
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *test
+      - step: *diffra
+  branches:
+    main:
+      - step: *test
+      - step: *diffra

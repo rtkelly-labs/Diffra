@@ -73,6 +73,21 @@ public static class CommentReport
         return text.ToString();
     }
 
+    /// <summary>
+    /// The first line where HTML is shown as text and not read: a link definition that nothing uses, which every
+    /// Markdown reader leaves out.
+    /// </summary>
+    public const string PlainMarker = "[//]: # (diffra)";
+
+    /// <summary>The comment for a host that does not read HTML in Markdown. What was folded away becomes a section.</summary>
+    public static string WithoutHtml(string comment)
+    {
+        ArgumentNullException.ThrowIfNull(comment);
+        return comment.Replace(Marker, PlainMarker + "\n", StringComparison.Ordinal)
+            .Replace("<details><summary>What was compared</summary>", "#### What was compared", StringComparison.Ordinal)
+            .Replace("\n</details>\n", string.Empty, StringComparison.Ordinal);
+    }
+
     private static string Footer(ReportOptions options)
     {
         var parts = new List<string>();

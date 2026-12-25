@@ -99,6 +99,7 @@ The rest of this page is the direction. This is what is built:
 - **Reports**: one result as a pull request comment, a summary, a page, text for an agent, and the exchange formats
   CI hosts read.
 - **GitHub**: an Action that records, compares, comments, adds a check and stores the history.
+- **Other CI hosts and code hosts**, through `diffra-connect`, with a working example for each kind.
 
 The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and
 Assessment documents, names from the first design; the [glossary](glossary.md) has the words that replace them.

@@ -1,0 +1,50 @@
+version: 2.1
+
+commands:
+  install:
+    steps:
+      - run:
+          name: Install Diffra
+          command: |
+            dotnet tool install --global Diffra.Cli --prerelease
+            dotnet tool install --global Diffra.Connect --prerelease
+            echo 'export PATH="$PATH:$HOME/.dotnet/tools" DIFFRA_PROJECT=main DIFFRA_RUN_DIR=/tmp/diffra DIFFRA_DEFAULT_BRANCH=main' >> "$BASH_ENV"
+
+jobs:
+  test:
+    docker: [{ image: mcr.microsoft.com/dotnet/sdk:10.0 }]
+    steps:
+      - checkout
+      - install
+      - run: dotnet test --logger trx --results-directory artifacts/test-results
+      - run:
+          name: Record
+          when: always
+          command: |
+            eval "$(diffra-connect env --format shell)"
+            diffra record --name tests
+      - persist_to_workspace: { root: /tmp/diffra, paths: [entries] }
+
+  # The context holds GITHUB_TOKEN, a fine-grained token that may write contents, pull requests and checks.
+  diffra:
+    docker: [{ image: mcr.microsoft.com/dotnet/sdk:10.0 }]
+    steps:
+      - checkout
+      - install
+      - attach_workspace: { at: /tmp/diffra }
+      - run:
+          name: Compare
+          command: |
+            diffra-connect fetch
+            eval "$(diffra-connect env --format shell)"
+            diffra compare -o diffra-result
+            diffra-connect comment diffra-result
+            diffra-connect check diffra-result
+            diffra-connect publish diffra-result/record.json
+      - store_artifacts: { path: diffra-result }
+
+workflows:
+  ci:
+    jobs:
+      - test
+      - diffra: { requires: [test], context: diffra }

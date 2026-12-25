@@ -6,9 +6,13 @@ namespace Diffra.Connect;
 public static class HostList
 {
     /// <summary>The CI hosts, in the order they are looked for. One that copies another's variables comes before it.</summary>
-    public static IReadOnlyList<CiHost> Ci { get; } = [new GitHubActions()];
+    public static IReadOnlyList<CiHost> Ci { get; } =
+    [
+        new GiteaActions(), new GitHubActions(), new Woodpecker(), new GitLabCi(), new AzurePipelines(), new BitbucketPipelines(),
+        new Jenkins(), new CircleCi(), new Buildkite(), new Drone(), .. VariableHost.All,
+    ];
 
-    public static IReadOnlyList<CodeHost> Code { get; } = [new GitHubPullRequests()];
+    public static IReadOnlyList<CodeHost> Code { get; } = [new GitHubPullRequests(), new GitLabMergeRequests(), new AzureRepos(), new BitbucketPullRequests(), new GiteaPullRequests()];
 
     /// <summary>The named CI host, or the one this job runs on, or null.</summary>
     public static CiHost? FindCi(string? name, Variables variables) =>

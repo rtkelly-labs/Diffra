@@ -1,0 +1,30 @@
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+
+steps:
+  - name: test
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    commands:
+      - dotnet test --logger trx --results-directory artifacts/test-results
+
+  - name: diffra
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    environment:
+      DIFFRA_PROJECT: main
+      GITEA_SERVER_URL: https://codeberg.org
+      GITEA_TOKEN: { from_secret: forge_token }
+    commands:
+      - dotnet tool install --global Diffra.Cli --prerelease
+      - dotnet tool install --global Diffra.Connect --prerelease
+      - export PATH="$PATH:$HOME/.dotnet/tools"
+      - eval "$(diffra-connect env --format shell)"
+      - diffra record --name tests
+      - diffra-connect fetch
+      - eval "$(diffra-connect env --format shell)"
+      - diffra compare -o diffra-result
+      - diffra-connect comment diffra-result --code-host gitea
+      - diffra-connect check diffra-result --code-host gitea
+      - diffra-connect publish diffra-result/record.json
+    when: { status: [success, failure] }

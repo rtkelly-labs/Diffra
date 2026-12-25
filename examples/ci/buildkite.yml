@@ -1,0 +1,34 @@
+env:
+  DIFFRA_PROJECT: main
+  DIFFRA_RUN_DIR: diffra-run
+
+steps:
+  - key: test
+    label: test
+    command: |
+      dotnet tool install --global Diffra.Cli --prerelease
+      dotnet tool install --global Diffra.Connect --prerelease
+      export PATH="$$PATH:$$HOME/.dotnet/tools"
+      dotnet test --logger trx --results-directory artifacts/test-results; code=$$?
+      eval "$$(diffra-connect env --format shell)"
+      diffra record --name tests
+      exit $$code
+    artifact_paths: diffra-run/entries/**/*
+
+  # GITHUB_TOKEN comes from the agent's secrets.
+  - key: diffra
+    label: diffra
+    depends_on: test
+    allow_dependency_failure: true
+    command: |
+      dotnet tool install --global Diffra.Cli --prerelease
+      dotnet tool install --global Diffra.Connect --prerelease
+      export PATH="$$PATH:$$HOME/.dotnet/tools"
+      buildkite-agent artifact download "diffra-run/entries/**/*" .
+      diffra-connect fetch
+      eval "$$(diffra-connect env --format shell)"
+      diffra compare -o diffra-result
+      diffra-connect comment diffra-result
+      diffra-connect check diffra-result
+      diffra-connect publish diffra-result/record.json
+    artifact_paths: diffra-result/**/*

@@ -6,4 +6,5 @@ ApiTests.Add(suite);
 GitHubTests.Add(suite);
 CommandTests.Add(suite);
 ActionTests.Add(suite);
+HostTests.Add(suite);
 return suite.Run(args);

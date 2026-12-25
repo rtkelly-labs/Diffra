@@ -63,6 +63,9 @@ public sealed class Api
 
     public static KeyValuePair<string, string> Bearer(string token) => new("Authorization", "Bearer " + token);
 
+    /// <summary>The value of an Authorization header with a user name and password.</summary>
+    public static string BasicValue(string user, string password) => "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}"));
+
     public Task<JsonElement> Get(string path) => Send(HttpMethod.Get, path, null);
 
     public Task<JsonElement> Post(string path, object body) => Send(HttpMethod.Post, path, Body(body));

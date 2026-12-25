@@ -78,7 +78,10 @@ runs:
           echo "key=diffra-$RUNNER_OS-$RUNNER_ARCH-$key"
           [ -e "$folder/ready" ] && echo "ready=true" || echo "ready=false"
         } >> "$GITHUB_OUTPUT"
-        dotnet --list-sdks 2>/dev/null | grep -q '^10\.' && echo "sdk=true" >> "$GITHUB_OUTPUT" || echo "sdk=false" >> "$GITHUB_OUTPUT"
+        # A build needs the exact SDK that global.json names.
+        sdk="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$SOURCE/global.json")"
+        echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
+        dotnet --list-sdks 2>/dev/null | grep -qF "$sdk [" && echo "has-sdk=true" >> "$GITHUB_OUTPUT" || echo "has-sdk=false" >> "$GITHUB_OUTPUT"
 
     - name: Restore the programs
       if: steps.find.outputs.ready != 'true'
@@ -88,10 +91,10 @@ runs:
         key: ${{ steps.find.outputs.key }}
 
     - name: Set up .NET
-      if: inputs.version == '' && steps.find.outputs.sdk != 'true'
+      if: inputs.version == '' && steps.find.outputs.has-sdk != 'true'
       uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
       with:
-        dotnet-version: 10.0.x
+        dotnet-version: ${{ steps.find.outputs.sdk }}
 
     - name: Install the programs
       shell: bash
@@ -127,6 +130,8 @@ runs:
               if [ "$ext" = zip ]; then unzip -q -o "$file" -d "$FOLDER/bin"; else tar -xzf "$file" -C "$FOLDER/bin"; fi
             done
           else
+            # From Diffra's own folder, so that its global.json counts and not one of the repository the job is about.
+            cd "$SOURCE"
             for project in Cli Connect; do
               dotnet publish "$SOURCE/src/$project/Diffra.$project.csproj" --configuration Release --output "$FOLDER/$project" --verbosity quiet -p:UseAppHost=false
             done

@@ -3,6 +3,7 @@
     <Project Path="src/Protocol/Diffra.Protocol.csproj" />
     <Project Path="src/Cli/Diffra.Cli.csproj" />
     <Project Path="src/Converters/Diffra.Converters.csproj" />
+    <Project Path="src/Connect/Diffra.Connect.csproj" />
     <Project Path="src/Engine/Diffra.Engine.csproj" />
     <Project Path="src/Graph/Diffra.Graph.csproj" />
     <Project Path="src/History/Diffra.History.csproj" />
@@ -11,6 +12,7 @@
     <Project Path="src/RootFile/Diffra.RootFile.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Connect.Tests/Connect.Tests.csproj" />
     <Project Path="tests/Converters.Tests/Converters.Tests.csproj" />
     <Project Path="tests/Cli.Tests/Cli.Tests.csproj" />
     <Project Path="tests/Engine.Tests/Engine.Tests.csproj" />

@@ -54,4 +54,5 @@ request.
 
 `src/Reports/` writes one result in every form, described in [Outputs](../outputs.md). The comment, its limits and its
 ranking follow decisions 1 and 5 to 9; the limits are settings of the root file. An empty comment is what a quiet
-result gives. A required dataset that is missing gives `review`. Nothing posts the comment yet.
+result gives. A required dataset that is missing gives `review`. `diffra-connect` posts
+the comment, or updates an earlier one, also when the result has become quiet, and adds the checks-list line.

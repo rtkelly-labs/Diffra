@@ -97,6 +97,9 @@ jobs:
       - name: Run history and command tests
         run: dotnet run --project tests/Cli.Tests/Cli.Tests.csproj --configuration Release --no-build
 
+      - name: Run companion program tests
+        run: dotnet run --project tests/Connect.Tests/Connect.Tests.csproj --configuration Release --no-build
+
       - name: Audit package vulnerabilities
         run: dotnet list package --vulnerable --include-transitive
 

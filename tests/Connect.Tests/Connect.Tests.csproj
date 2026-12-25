@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The companion program against made-up services. Nothing here reaches a network. An executable suite, like Protocol.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Diffra.Connect.Tests</AssemblyName>
+    <RootNamespace>Diffra.Connect.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1515;CA1707;CA1822;CA2000</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Harness/Suite.cs" Link="Harness/Suite.cs" />
+    <Compile Include="../Engine.Tests/World.cs" Link="World.cs" />
+    <ProjectReference Include="../../src/Connect/Diffra.Connect.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The companion program diffra-connect: everything that reaches a CI host, a code host or another service. The CLI
+    does not (docs/adr/0007-packaging-providers-and-the-action.md, decision 3). It uses only the base library.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Diffra.Connect</AssemblyName>
+    <RootNamespace>Diffra.Connect</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>diffra-connect</ToolCommandName>
+    <PackageId>Diffra.Connect</PackageId>
+    <Description>Connects Diffra to CI hosts, code hosts and other services.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="\" />
+    <Compile Include="../Cli/Options.cs" Link="Options.cs" />
+    <ProjectReference Include="../History/Diffra.History.csproj" />
+    <ProjectReference Include="../Reports/Diffra.Reports.csproj" />
+    <ProjectReference Include="../RootFile/Diffra.RootFile.csproj" />
+  </ItemGroup>
+</Project>

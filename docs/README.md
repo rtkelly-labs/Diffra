@@ -14,6 +14,8 @@ differential testing. The [repository README](../README.md) has a runnable local
 | [Rules](rules.md) | What a rule can say, whose change it is, how noisy values are judged, and the recommended rules |
 | [History](history.md) | What is kept of each commit, where, and which commit a change is compared with |
 | [Outputs](outputs.md) | The forms a result is written in, their limits, and how text from a change is made harmless |
+| [The GitHub Action](github-action.md) | Setting Diffra up in a workflow, its inputs, outputs and permissions |
+| [The companion program](connect.md) | `diffra-connect`, the only part that reaches a CI host or the network |
 | [Protocol v1](protocol.md) | Document shapes, result states, and CLI flow |
 | [Trust and identity](trust-and-identity.md) | The hash rules and baseline roles the current code implements, and the removed promotion design |
 | [Publication](publication.md) | The route into `docs.ryankelly.dev` and its build dependencies |
@@ -59,6 +61,7 @@ built.
 | Comparison, rules and noise (`compare`) | CLI | [`docs/rules.md`](rules.md), `src/Engine/` | [0003](adr/0003-comparison-history-and-noise.md) |
 | History in a branch or a folder (`history`, `trend`) | CLI | [`docs/history.md`](history.md), `src/History/`, `schemas/record-v1.schema.json` | [0004](adr/0004-records-integrity-and-storage.md) |
 | A first root file, and checking one (`init`, `check`, `converters`, `convert`) | CLI | [`docs/cli.md`](cli.md) | [0002](adr/0002-project-file-and-datasets.md) |
+| GitHub Action, comment, check and history (`action.yml`, `diffra-connect`) | Action | [`docs/github-action.md`](github-action.md), [`docs/connect.md`](connect.md), `src/Connect/` | [0007](adr/0007-packaging-providers-and-the-action.md) |
 | Earlier project file, typed metrics and collection root | Project file superseded by the root file; collection root kept, with no replacement yet | `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json`, `examples/project-file/` | [0002](adr/0002-project-file-and-datasets.md) |
 | `baseline verify`, `baseline update`, promotion commands | Not planned: approval and promotion are not part of the open tool | | [0005](adr/0005-surface-do-not-enforce.md) |
 | Cross-version migrations | Not planned during alpha: unreadable records are skipped and counted | | [0004](adr/0004-records-integrity-and-storage.md) |

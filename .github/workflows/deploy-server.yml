@@ -1,0 +1,59 @@
+name: deploy-server
+
+# Deploys server/ to the Cloudflare account that the repository's settings name (docs/server.md#set-up). It does
+# nothing where they are not set, as in a fork.
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    if: vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.DIFFRA_D1_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: diffra-server
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Test
+        run: npm run check && npm test
+
+      - name: Name the database
+        env:
+          DATABASE: ${{ vars.DIFFRA_D1_ID }}
+        run: |
+          [[ "$DATABASE" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::DIFFRA_D1_ID is not a database id."; exit 1; }
+          sed -i "s/00000000-0000-0000-0000-000000000000/$DATABASE/" wrangler.jsonc
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          OWNERS: ${{ vars.DIFFRA_OWNERS }}
+        run: |
+          npx wrangler d1 migrations apply diffra --remote
+          npx wrangler deploy --var "OWNERS:$OWNERS"

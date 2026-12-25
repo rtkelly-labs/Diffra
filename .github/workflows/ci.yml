@@ -394,8 +394,40 @@ jobs:
           dotnet build tests/Protocol.Fuzz/Protocol.Fuzz.csproj --configuration Release
           dotnet build tests/Protocol.Tests.Stryker/Protocol.Tests.Stryker.csproj --configuration Release
 
-  # The required check. It passes only when every shallow-tier job passes, so a new
-  # shallow job is added to this list rather than to the repository ruleset.
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Check types
+        run: npm run check
+
+      - name: Test in the Workers runtime
+        run: npm test
+
+      - name: Build what would be deployed
+        run: npm run build
+
   container:
     name: container
     runs-on: ubuntu-latest
@@ -417,10 +449,12 @@ jobs:
           docker run --rm -v "$PWD:/work:ro" diffra show examples/result --format agent
           docker run --rm --entrypoint diffra-connect diffra hosts
 
+  # The required check. It passes only when every shallow-tier job passes, so a new
+  # shallow job is added to this list rather than to the repository ruleset.
   build:
     name: build
     if: always()
-    needs: [lint, compile, schema-fixtures, jcs-differential, properties, regression-corpus, dogfood, container]
+    needs: [lint, compile, schema-fixtures, jcs-differential, properties, regression-corpus, dogfood, container, server]
     runs-on: ubuntu-latest
     steps:
       - name: Require every shallow-tier job to pass

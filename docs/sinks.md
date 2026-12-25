@@ -97,6 +97,7 @@ Sent every time, on every branch, apart from what the table says.
 | `s3` | `S3_BUCKET` and the credentials of `eventbridge`; optional `S3_ENDPOINT` for R2 or MinIO, `S3_PREFIX` |
 | `gcs` | `GCS_BUCKET`, `GOOGLE_ACCESS_TOKEN`; optional `GCS_PREFIX` |
 | `azure-blob` | `AZURE_BLOB_CONTAINER_URL`, `AZURE_ACCESS_TOKEN`; optional `AZURE_BLOB_PREFIX` |
+| `diffra-server` | `DIFFRA_SERVER_URL`, for your own [server](server.md); optional `DIFFRA_SERVER_AUDIENCE`, and `DIFFRA_ID_TOKEN` on GitLab |
 
 Use the short-lived credentials that the cloud's own sign-in action gives from the CI identity token,
 rather than a stored key.

@@ -1,0 +1,1419 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Diffra server",
+    "version": "1.0.0",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "description": "Keeps the records and results of many repositories. A run sends them with its CI host's identity token, and a person reads them with a token of the code host or a session. A project that does not exist and one the caller may not see get the same answer, 404."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1/ingest/records": {
+      "post": {
+        "operationId": "sendRecord",
+        "summary": "Send a commit's record",
+        "description": "The document must be for the commit that the token names. Sending the same document again changes nothing and answers 200. The body may be gzip, and may be 16 MiB when unpacked.",
+        "security": [
+          {
+            "run": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "https://diffra.net/schemas/record-v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stored"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Nothing changed: it was stored before, or the history already has a document for this commit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stored"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/results": {
+      "post": {
+        "operationId": "sendResult",
+        "summary": "Send a commit's result",
+        "description": "The document must be for the commit that the token names. Sending the same document again changes nothing and answers 200. The body may be gzip, and may be 16 MiB when unpacked.",
+        "security": [
+          {
+            "run": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "https://diffra.net/schemas/result-v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stored"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Nothing changed: it was stored before, or the history already has a document for this commit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stored"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "me",
+        "summary": "Who is signed in",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "operationId": "listProjects",
+        "summary": "The projects the caller may read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Projects"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}": {
+      "get": {
+        "operationId": "readProject",
+        "summary": "One project",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/commits": {
+      "get": {
+        "operationId": "listCommits",
+        "summary": "The latest results of the history, or of one pull request",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          },
+          {
+            "name": "pull",
+            "in": "query",
+            "description": "Only this pull request.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The next value of the page before.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Commits"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/results/{commit}": {
+      "get": {
+        "operationId": "readResult",
+        "summary": "A commit's result, as it was sent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          },
+          {
+            "name": "commit",
+            "in": "path",
+            "required": true,
+            "description": "A full commit id, or latest for the newest of the history.",
+            "schema": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64}|latest)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "https://diffra.net/schemas/result-v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/records": {
+      "get": {
+        "operationId": "listRecords",
+        "summary": "The records of the history, or of one commit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "description": "Only this commit, also when it is a candidate.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Records"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/records/{commit}/{workflow}": {
+      "get": {
+        "operationId": "readRecord",
+        "summary": "One record, as it was sent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          },
+          {
+            "name": "commit",
+            "in": "path",
+            "required": true,
+            "description": "A full commit id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workflow",
+            "in": "path",
+            "required": true,
+            "description": "The workflow, such as ci.yml.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "https://diffra.net/schemas/record-v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/series": {
+      "get": {
+        "operationId": "readSeries",
+        "summary": "The series there are, or the points of one dataset's totals, oldest first",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          },
+          {
+            "name": "dataset",
+            "in": "query",
+            "description": "The dataset. Without it only the names are given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "description": "Only this field.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "description": "Only this project of the root file.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dimensions",
+            "in": "query",
+            "description": "Only these, as name=value,name=value.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many points for each series.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/export": {
+      "get": {
+        "operationId": "exportHistory",
+        "summary": "Every record of the history, one on each line",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/badge.svg": {
+      "get": {
+        "operationId": "badge",
+        "summary": "A badge with the latest attention level",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/badge.json": {
+      "get": {
+        "operationId": "shieldsBadge",
+        "summary": "The same for shields.io",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Badge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{provider}/{name}/-/feed.atom": {
+      "get": {
+        "operationId": "feed",
+        "summary": "Commits that need a look, as an Atom feed",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/provider"
+          },
+          {
+            "$ref": "#/components/parameters/name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/atom+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A problem, as RFC 9457 has it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "person": []
+          },
+          {
+            "run": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "provider": {
+        "name": "provider",
+        "in": "path",
+        "required": true,
+        "description": "The code host.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "github",
+            "gitlab"
+          ]
+        }
+      },
+      "name": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "The repository, such as owner/name. Slashes may be left as they are.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "securitySchemes": {
+      "run": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "The identity token a CI host gives a job, asked for with this server's audience."
+      },
+      "person": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A token of GitHub or GitLab that may read the repository. The session cookie from /auth/login does the same in a browser."
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "detail"
+        ]
+      },
+      "Stored": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "history": {
+            "type": "boolean",
+            "description": "Whether it is part of the history, or a candidate that is kept for a limited time."
+          },
+          "stored": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "digest",
+          "history",
+          "stored"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "canSignIn": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "login",
+          "canSignIn"
+        ]
+      },
+      "Project": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "public": {
+            "type": "boolean"
+          },
+          "updated": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "provider",
+          "name",
+          "public",
+          "updated"
+        ]
+      },
+      "Projects": {
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            }
+          }
+        },
+        "required": [
+          "projects"
+        ]
+      },
+      "Commit": {
+        "type": "object",
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "pullRequest": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attention": {
+            "enum": [
+              "quiet",
+              "review",
+              "act"
+            ]
+          },
+          "findings": {
+            "type": "integer"
+          },
+          "datasets": {
+            "type": "integer"
+          },
+          "runUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "commit",
+          "ref",
+          "pullRequest",
+          "subject",
+          "attention",
+          "findings",
+          "datasets",
+          "runUrl",
+          "time"
+        ]
+      },
+      "Commits": {
+        "type": "object",
+        "properties": {
+          "commits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Commit"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "commits",
+          "next"
+        ]
+      },
+      "Records": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "workflow": {
+                  "type": "string"
+                },
+                "digest": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "time": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "commit",
+                "workflow",
+                "digest",
+                "subject",
+                "time"
+              ]
+            }
+          }
+        },
+        "required": [
+          "records"
+        ]
+      },
+      "Series": {
+        "type": "object",
+        "properties": {
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "part": {
+                  "type": "string"
+                },
+                "dataset": {
+                  "type": "string"
+                },
+                "dimensions": {
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string"
+                },
+                "latest": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "points": {
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "commit": {
+                            "type": "string"
+                          },
+                          "time": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "value": {
+                            "type": "string",
+                            "description": "An exact decimal."
+                          }
+                        },
+                        "required": [
+                          "commit",
+                          "time",
+                          "value"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "part",
+                "dataset",
+                "dimensions",
+                "field"
+              ]
+            }
+          }
+        },
+        "required": [
+          "series"
+        ]
+      },
+      "Badge": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "label",
+          "message",
+          "color"
+        ]
+      }
+    }
+  }
+}

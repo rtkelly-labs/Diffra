@@ -1,0 +1,25 @@
+// Before a first deployment, see docs/server.md. The database id is filled in there, and secrets never go in this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "diffra",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "diffra", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "diffra" }],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    // What a job asks its CI host to put in the token as the audience. Empty means this server's own address.
+    "AUDIENCE": "",
+    // Who may send. Numeric owner ids such as "github:12345", or "*". Empty lets nobody in.
+    "OWNERS": "",
+    // The refs whose records are history. Everything else is kept as a candidate, for a limited time.
+    "HISTORY_REFS": "refs/heads/main refs/heads/master",
+    "KEEP_COMMITS": "2000",
+    "KEEP_CANDIDATE_DAYS": "30",
+    "ISSUERS": "github=https://token.actions.githubusercontent.com gitlab=https://gitlab.com",
+    "GITHUB_API": "https://api.github.com",
+    "GITLAB_API": "https://gitlab.com/api/v4"
+    // Secrets: GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and SESSION_KEY for signing in; GITHUB_WEBHOOK_SECRET.
+  }
+}

@@ -7,4 +7,6 @@ TestResultFormatTests.Add(suite);
 FindingFormatTests.Add(suite);
 CoverageFormatTests.Add(suite);
 TableFormatTests.Add(suite);
+TimingAndProfileTests.Add(suite);
+InventoryAndContractTests.Add(suite);
 return suite.Run(args);

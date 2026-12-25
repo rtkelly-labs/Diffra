@@ -570,6 +570,8 @@ internal static partial class RecordCommand
             MaximumTextLength = settings.MaxTextLength,
             Columns = Columns(dataset, converter, problems),
             Options = dataset.Options,
+            Yaml = YamlJson.Convert,
+            Parquet = ParquetProgram.Rows,
         });
         problems.AddRange(result.Problems);
         return result;

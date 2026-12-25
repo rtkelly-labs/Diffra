@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Reads Parquet for `diffra record`, in a program of its own so that the CLI needs no Parquet
+    library (docs/adr/0009-dependencies-and-extensions.md, decision 7).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Diffra.Parquet</AssemblyName>
+    <RootNamespace>Diffra.Parquet</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>diffra-parquet</ToolCommandName>
+    <PackageId>Diffra.Parquet</PackageId>
+    <Description>Reads Apache Parquet files for diffra record.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <PackageReference Include="Parquet.Net" Version="6.0.3" />
+  </ItemGroup>
+</Project>

@@ -14,6 +14,12 @@
       "reason": "Parses the root file. Read through its event parser only, with no reflection-based deserializer, and kept out of the protocol library, which takes no package references. The CLI reaches it through this library for `diffra record`, which adds about 180 KB to the CLI package. Kept for now; the intent is to vendor and trim it to the parser the root file needs."
     },
     {
+      "project": "src/Parquet/Diffra.Parquet.csproj",
+      "kind": "PackageReference",
+      "name": "Parquet.Net",
+      "reason": "Reads Parquet in the separate program diffra-parquet (ADR 0009, decision 7). The CLI and its package do not reference it; a fork can replace it once one is published."
+    },
+    {
       "project": "scripts/CiTiming.cs",
       "kind": "PackageReference",
       "name": "YamlDotNet",

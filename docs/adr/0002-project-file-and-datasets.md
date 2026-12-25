@@ -80,8 +80,9 @@ selects is declared. It accepts a small part of YAML: one document, no anchors, 
 keys.
 
 `src/Cli/RecordCommand.cs` is `diffra record` (decision 8), specified in [Recording a run](../record.md). It saves
-every problem as a rejected entry. `src/Converters/` has converters for every type of decision 5 but CI timing and flame graphs. [Dataset types and
-converters](../datasets.md) lists them. Tables declare their columns (decision 11).
+every problem as a rejected entry. `src/Converters/` has converters for every type of decision 5, and for two more that [0011](0011-inventories-and-contracts.md)
+proposes. [Dataset types and
+converters](../datasets.md) lists them. Parquet is read by the separate program `src/Parquet/`.
 
 `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json` and `examples/project-file/` describe the
 earlier single-project, metric-based design, and are kept because the collection root has no replacement yet.

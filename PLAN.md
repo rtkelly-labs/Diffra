@@ -40,75 +40,36 @@ For each adopting repository:
 These numbers trigger a review; they are not gates. The owner judges repositories 1 to 3. A
 failed condition pauses the rollout at that repository until the cause is fixed.
 
-The critical path for the wiring limit is the root file, the built-in converters and the Action.
-Until all three exist, no repository can adopt Diffra within the limit.
+## Built, in review
 
-## Work sequence
+The root file, `record`, every converter, comparison, history, the reports, the Action, other hosts, sinks, agents,
+editors, the server and the pages are built. The [feature status](docs/README.md#feature-status) table lists each one
+and how far it has been tried. Records 0011 to 0014 propose what goes beyond the accepted decisions; the owner accepts,
+changes or drops each.
 
-Each step is a set of small pull requests, each with tests. Smaller changes go first.
+## Before 1.0.0
 
-### 1. Clear the earlier design (done)
+In this order, because each step can change what the next one relies on.
 
-- The graph executor and builder are deleted. The graph data model and validator are moved out
-  of the protocol library, for reuse in recording the CI job graph.
-- The self-evaluation baseline search states the distance and the commits in between when it
-  falls back to an earlier commit, and says "cannot attribute" when nothing in the window has a
-  record.
-- The package-reference rule is stated in record 0009 and checked by the protocol tests.
+1. **Cut.** Decide what 1.0 leaves out. The parts that nothing else depends on, and so can go alone, are the server
+   and pages, the sinks, the other CI hosts, the VS Code extension, and the inventory and contract types.
+2. **See it run here.** Merge the stack, let `main` record at least ten commits, and read the reports. Then lower the
+   package size budget in `baselines/dogfood/rules.json` to 50,000 bytes again; it was raised once for the stack.
+3. **Adopt** the three repositories in order, applying the review triggers to each.
+4. **Try for real what has only met stand-ins**, or mark it experimental: each CI host, each sink, the server on
+   Cloudflare with real CI tokens and sign-in, the container image, and the extension in VS Code.
+5. **Release the candidate.** Tag `v1.0.0-rc.1`, and use the Action's `version` input with it, which downloads a
+   release and has not run yet. Freeze its regression corpus as
+   [Releasing Diffra](docs/artifact-delivery-and-ci.md#releasing-diffra) says.
+6. **Promise.** Accept [0014](docs/adr/0014-what-1-0-promises.md), write the list of names again, and release 1.0.0.
 
-### 2. Settings and output
+## After 1.0
 
-- Turn hard-coded limits into settings with defaults. Safety limits stay hard; size limits become
-  budgets, and truncation is stated.
-- Attention levels (`act`, `review`, `quiet`) and the one-screen limits on the comment and the
-  agent-facing Markdown, with ranking.
-- Optional event and telemetry output as JSON-lines files, off by default.
-
-### 3. The root file and `diffra record`
-
-- The root YAML file: projects, datasets, named rule sets on each dataset, and settings.
-- `diffra record`: one command per job that produces data, built from the existing operations.
-  Invalid input is reported, not fatal. Built for `--value`, `--skipped` and `--failed`, and reads
-  `from` for `diffra/size@1` with the `files` converter and for `diffra/findings@1` with the
-  `sarif` converter; the other types wait for their converters. `diffra merge` merges every job's entries in the collecting
-  job; the partial record it writes and the transport between jobs come with the Action.
-- Built-in converters for every standard dataset type before the first installation, each tested
-  from the tool's validator and synthetic values.
-- CI timing and the job graph, with wait, queue and execution time recorded. Rules apply to
-  execution time only.
-
-### 4. Comparison and history
-
-- Compare with the record at the target branch tip when CI tests the merged result, otherwise at
-  the merge base. Fall back to the nearest recorded ancestor inside the history window and state
-  the distance. Say "cannot attribute" when nothing in the window has a record.
-- The history window as a setting, read and written through a pluggable storage strategy, with
-  a branch in the repository as the default store. Records carry a format version; unreadable
-  ones are skipped and counted.
-- Noise: fixed thresholds for deterministic measures; the history window for noisy ones.
-- Remove the Baseline reference document, approval and promotion. Records are named by commit,
-  project and dataset; the hash becomes an integrity check and storage key, computed only by the
-  CLI, with the environment outside it.
-
-### 5. The GitHub surface
-
-- The Action's metadata at the root of this repository; the collecting job for each workflow
-  file.
-- One comment per pull request, rebuilt from every record; nothing on a quiet pull request; the
-  summary page on read-only runs; one checks-list line and the `diffra-result` artifact on every
-  run.
-- Two builds: a CI build without the web server, and a local build with it.
-
-### 6. Diffra on itself
-
-- Install Diffra in this repository the adopter's way and retire the self-evaluation scripts,
-  keeping only what the separate, non-gating lane needs.
-- Benchmark the converters on real input.
-- Fixture repositories that test the comparison point under five branching models.
-
-### 7. Adopt
-
-Adopt the three repositories in order, applying the review triggers to each.
+- A native CI build without the web server of `present` ([0007](docs/adr/0007-packaging-providers-and-the-action.md)
+  decision 1).
+- Visual comparison of images.
+- Removal of the earlier commands and the scripts of the package size gate.
+- The Marketplace and NuGet.org.
 
 ## Rules for each change
 

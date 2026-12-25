@@ -9,7 +9,7 @@
     <ErrorLog Condition="'$(DIFFRA_ANALYSIS)' != ''">$(DIFFRA_ANALYSIS)/$(MSBuildProjectName).sarif,version=2.1</ErrorLog>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
-    <Version>0.0.1-alpha.1</Version>
+    <Version>1.0.0-rc.1</Version>
     <Authors>Ryan Kelly</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/rtkelly-labs/Diffra</RepositoryUrl>

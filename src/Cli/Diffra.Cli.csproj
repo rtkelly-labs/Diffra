@@ -6,7 +6,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>diffra</ToolCommandName>
     <PackageId>Diffra.Cli</PackageId>
-    <Description>Typed evidence, trusted baselines, and reviewable change CLI.</Description>
+    <Description>Shows what a change does to everything CI measures: tests, findings, coverage, sizes, benchmarks and more.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>

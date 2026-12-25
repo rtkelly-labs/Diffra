@@ -53,7 +53,7 @@ internal static class HistoryCommand
         var commits = store.Index().Commits.Take(options.Whole("limit", 20)).ToList();
         if (options.Has("json"))
         {
-            Console.WriteLine(JsonSerializer.Serialize(commits, Common.Json));
+            Console.WriteLine(JsonSerializer.Serialize(commits, Common.Json.IReadOnlyListIndexEntry));
             return 0;
         }
 

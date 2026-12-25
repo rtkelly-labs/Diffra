@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 using Diffra.Converters;
 using Diffra.Engine;
 using Diffra.Protocol;
@@ -218,7 +219,7 @@ internal static class McpCommand
             (get("id") is not { } id || finding.Id == id)
             && (get("status") is not { } status || finding.Status == status)
             && (get("dataset") is not { } dataset || finding.Dataset == dataset)).ToList();
-        return (0, Limited(found, get("limit"), 20));
+        return (0, Limited(found, get("limit"), 20, Common.Json.Findings));
     }
 
     private static (int, string) Changes(Func<string, string?> get)
@@ -230,15 +231,15 @@ internal static class McpCommand
             return (1, $"The result has no dataset '{get("dataset")}'. It has {string.Join(", ", result.Datasets.Select(dataset => dataset.Name).Distinct())}.");
         }
 
-        var found = datasets.SelectMany(dataset => dataset.Changes.Select(change => new { dataset.Project, dataset.Dimensions, change.Kind, change.Field, change.Key, change.Part, change.Before, change.After, change.Summary }))
+        var found = datasets.SelectMany(dataset => dataset.Changes.Select(change => new ListedChange(dataset.Project, dataset.Dimensions, change.Kind, change.Field, change.Key, change.Part, change.Before, change.After, change.Summary)))
             .Where(change => get("contains") is not { } text || change.Key.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
-        return (0, Limited(found, get("limit"), 50));
+        return (0, Limited(found, get("limit"), 50, Common.Json.Changes));
     }
 
-    private static string Limited<T>(List<T> items, string? limit, int usual)
+    private static string Limited<T>(List<T> items, string? limit, int usual, JsonTypeInfo<Shown<T>> type)
     {
         var most = limit is null ? usual : int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out var given) && given > 0 ? given : throw new UsageException("limit must be a whole number above 0.");
-        return JsonSerializer.Serialize(new { total = items.Count, shown = Math.Min(most, items.Count), items = items.Take(most) }, Common.Json);
+        return JsonSerializer.Serialize(new Shown<T>(items.Count, Math.Min(most, items.Count), [.. items.Take(most)]), type);
     }
 
     private static string ResultFile(string path)

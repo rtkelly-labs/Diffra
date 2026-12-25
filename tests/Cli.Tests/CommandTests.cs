@@ -38,7 +38,8 @@ public static class CommandTests
             .Test("compare joins the records of two workflows", Workflows)
             .Test("history and trend read what was stored", Reads)
             .Test("show writes a stored result in any format", Shows)
-            .Test("wrong arguments exit 2 with the usage", Refuses);
+            .Test("wrong arguments exit 2 with the usage", Refuses)
+            .Test("present serve runs the program that has the web server", Serves);
     }
 
     private static void Init()
@@ -165,6 +166,19 @@ public static class CommandTests
         Check.Contains("comment.md", repository.Run("show", "--formats").Output);
         Check.Equal(2, repository.Run("show", "result", "--format", "pdf").Code);
         Check.Equal(1, repository.Run("show", "none.json").Code);
+    }
+
+    private static void Serves()
+    {
+        using var repository = new Repository();
+        repository.Environment["DIFFRA_SERVE"] = Path.Combine(repository.Root, "nothing");
+        var ran = repository.Run("present", "serve", "bundle");
+        Check.Equal(1, ran.Code);
+        Check.Contains("Install it with: dotnet tool install --global Diffra.Serve", ran.Error);
+        repository.Environment["DIFFRA_SERVE"] = Repository.Program.Replace("Cli", "Serve", StringComparison.Ordinal);
+        ran = repository.Run("present", "serve", "bundle");
+        Check.Equal(2, ran.Code, "the server's own exit code");
+        Check.Contains("Bundle directory not found", ran.Error);
     }
 
     private static void Refuses()

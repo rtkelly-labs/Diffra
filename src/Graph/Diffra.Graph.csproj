@@ -7,5 +7,6 @@
     <AssemblyName>Diffra.Graph</AssemblyName>
     <RootNamespace>Diffra.Graph</RootNamespace>
     <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 </Project>

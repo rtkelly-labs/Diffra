@@ -30,6 +30,10 @@ with the commit it started from, and say what matters. The commands of the alpha
 
 - `diffra record` reads files through the converter the root file names, and names every missing setting at once.
 - `diffra merge` no longer reports a dataset that belongs to another workflow file.
+- The release archives of `diffra` are native builds, which start in about 10 ms. On Linux they need glibc 2.34.
+- `diffra present serve` runs the separate program `diffra-serve`, so the `Diffra.Cli` tool no longer needs the
+  ASP.NET Core runtime. The tool package has no debug symbols, and is a quarter smaller.
+- The data of an Assessment's CloudEvent is named as its schema says, in camel case.
 
 ### Not yet tried for real
 

@@ -4,6 +4,7 @@
     <AssemblyName>Diffra.Reports</AssemblyName>
     <RootNamespace>Diffra.Reports</RootNamespace>
     <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Engine/Diffra.Engine.csproj" />

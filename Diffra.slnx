@@ -10,6 +10,7 @@
     <Project Path="src/Parquet/Diffra.Parquet.csproj" />
     <Project Path="src/Reports/Diffra.Reports.csproj" />
     <Project Path="src/RootFile/Diffra.RootFile.csproj" />
+    <Project Path="src/Serve/Diffra.Serve.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Connect.Tests/Connect.Tests.csproj" />

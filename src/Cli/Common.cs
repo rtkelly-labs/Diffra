@@ -39,13 +39,17 @@ internal static class Common
     }
 
     /// <summary>How commands write JSON: readable, with the names in camel case.</summary>
-    public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)
+    public static CliContext Json { get; } = new(new JsonSerializerOptions(CliContext.Default.Options)
     {
-        WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower) },
-    };
+        Converters =
+        {
+            new JsonStringEnumConverter<AttentionLevel>(JsonNamingPolicy.KebabCaseLower),
+            new JsonStringEnumConverter<BetterDirection>(JsonNamingPolicy.KebabCaseLower),
+            new JsonStringEnumConverter<FindingKind>(JsonNamingPolicy.KebabCaseLower),
+            new JsonStringEnumConverter<MeasureKind>(JsonNamingPolicy.KebabCaseLower),
+        },
+    });
 
     /// <summary>The version of this program, without the commit it was built from.</summary>
     public static string ToolVersion { get; } =

@@ -34,12 +34,12 @@ internal static class CheckCommand
                 problems.Add($"No project selects dataset '{dataset.Name}', so it is never recorded.");
             }
 
-            return new { dataset.Name, Type = dataset.TypeName, From = string.Join(", ", dataset.From.Select(pair => $"{pair.Key}: {pair.Value}")), Rules = rules };
+            return new CheckedDataset(dataset.Name, dataset.TypeName, string.Join(", ", dataset.From.Select(pair => $"{pair.Key}: {pair.Value}")), rules);
         }).ToList();
 
         if (options.Has("json"))
         {
-            Console.WriteLine(JsonSerializer.Serialize(new { path, datasets, problems }, Common.Json));
+            Console.WriteLine(JsonSerializer.Serialize(new CheckedFile(path, datasets, problems), Common.Json.CheckedFile));
         }
         else
         {

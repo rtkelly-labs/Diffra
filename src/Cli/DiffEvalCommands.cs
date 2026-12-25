@@ -11,11 +11,6 @@ internal static class DiffEvalCommands
     private const string BaselineSchema = "https://diffra.dev/schemas/baseline-reference-v1.schema.json";
     private const string DeltaSchema = "https://diffra.dev/schemas/delta-v1.schema.json";
     private static readonly SearchValues<char> NonLowercaseHexCharacters = SearchValues.Create("0123456789abcdef");
-    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        WriteIndented = false
-    };
 
     public static int RunDiff(string[] args)
     {
@@ -42,7 +37,7 @@ internal static class DiffEvalCommands
                 typedBaseline,
                 typedCandidate,
                 baselineReference);
-            var output = JsonSerializer.SerializeToUtf8Bytes(delta, WebJson);
+            var output = JsonSerializer.SerializeToUtf8Bytes(delta, DocumentContext.Default.DeltaDocument);
             DocumentIdentity.Verify("delta", output);
             WriteAtomically(outputPath, output);
 
@@ -85,7 +80,7 @@ internal static class DiffEvalCommands
             var policy = ReadPolicy(rulesBytes);
             var delta = ReadDelta(deltaBytes);
             var assessment = AssessmentEvaluator.Evaluate(delta, policy);
-            var output = JsonSerializer.SerializeToUtf8Bytes(assessment, WebJson);
+            var output = JsonSerializer.SerializeToUtf8Bytes(assessment, DocumentContext.Default.AssessmentDocument);
             DocumentIdentity.Verify("assessment", output);
             WriteAtomically(outputPath, output);
 

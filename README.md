@@ -81,7 +81,7 @@ Every suite under `tests/` is a program, such as `dotnet run --project tests/Eng
 
 ## Install the program
 
-A release has a .NET tool package, `Diffra.Cli`, which needs the ASP.NET Core 10 runtime, and archives for Linux, macOS and Windows that need nothing. `SHA256SUMS` covers all of them:
+A release has a .NET tool package, `Diffra.Cli`, which needs the .NET 10 runtime, and archives for Linux, macOS and Windows that need nothing. `SHA256SUMS` covers all of them:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS            # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS

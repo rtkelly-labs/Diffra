@@ -42,8 +42,8 @@ code-first builder and a graph executor, which the root project file replaces.
 ## Current code
 
 The protocol library has no references. The root file loader in `src/RootFile/` has one package
-reference, YamlDotNet, read through its event parser only; the CLI has one framework reference,
-to ASP.NET Core, for `present`. Every package and framework reference in the repository, including
+reference, YamlDotNet, read through its event parser only. The CLI has none of its own: ASP.NET Core
+is referenced by `diffra-serve`, a separate program ([0015](0015-a-native-cli.md)). Every package and framework reference in the repository, including
 those in test projects and script directives, is listed with a reason in
 `.config/package-references.json`. The protocol tests fail on a reference that is not listed
 and on a listed entry that no project uses, so adding a reference means editing that list. The

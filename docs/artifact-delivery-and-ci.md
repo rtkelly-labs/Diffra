@@ -12,7 +12,7 @@ checks every digest, and writes HTML with relative links to local files. Images
 and large binaries remain separate files. A browser never needs a GitHub token or
 a private release URL.
 
-The same directory can be served by the CLI through ASP.NET Core on loopback.
+The same directory can be served by `diffra-serve` through ASP.NET Core on loopback.
 The rendered site can also be copied to static hosting when its contents are
 public. A private report stays local or goes to an access-controlled host;
 `docs.ryankelly.dev` is a public documentation site, not a store for private
@@ -116,7 +116,7 @@ restart the file. A failed digest never enters the cache or final directory.
 
 ## Local server
 
-Use an ASP.NET Core host inside the CLI, with a physical file provider rooted at
+Use an ASP.NET Core host, in the separate program `diffra-serve`, with a physical file provider rooted at
 the prepared presentation directory. Bind to `127.0.0.1` on an assigned port by
 default. Reject unexpected Host headers, disable directory browsing, and expose
 only the generated report and declared assets. Serve images and large binaries
@@ -156,15 +156,14 @@ Ship one versioned CLI through two outputs from the same source commit:
 
 | Output | Use | Constraint |
 | --- | --- | --- |
-| Self-contained, single-file archive for each supported runtime identifier | Local reviewers and CI machines without a preinstalled runtime | Larger files; rebuild for runtime security updates; test each platform |
-| `Diffra.Cli` .NET tool package | .NET repositories with a pinned local tool manifest | Requires a compatible .NET SDK and ASP.NET Core shared runtime for `--serve` |
+| Native archive for each supported runtime identifier | Local reviewers and CI machines without a preinstalled runtime | Built on the platform it is for; rebuild for runtime security updates; glibc 2.34 on Linux |
+| `Diffra.Cli` .NET tool package | .NET repositories with a pinned local tool manifest | Requires a compatible .NET SDK, and the separate `Diffra.Serve` tool to serve |
 
 Start with `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, and `win-x64` as
 release targets. Publish an archive per target, the `.nupkg`, SHA-256 checksum
 file, and source commit metadata on a tagged GitHub Release. Test both an
-installed tool and the extracted self-contained executable. Avoid trimming and
-Native AOT in the first release; add either only after the fetcher, renderer, and
-ASP.NET host pass platform tests. A local tool manifest in adopters pins the
+installed tool and the extracted executable. The ASP.NET host is a program of its own
+and is not native ([0015](adr/0015-a-native-cli.md)). A local tool manifest in adopters pins the
 package version. Global installation remains available for interactive use.
 
 ## CI and release flow
@@ -212,7 +211,7 @@ covers it without a ruleset change. The deep tier runs via `.github/workflows/de
 on a nightly schedule on `main`, on demand via `workflow_dispatch`, and as a reusable
 workflow (`workflow_call`) for release gating. Platform legs are light: each of the five
 platforms (Linux x64, Linux arm64, macOS arm64, macOS x64, Windows x64) publishes and
-smoke-tests its native self-contained archive in a stripped environment without .NET on PATH.
+smoke-tests its native archive in a stripped environment without .NET on PATH.
 Heavy work runs once on Linux (`ubuntu-latest`): full protocol unit tests, packed CLI tool
 smoke test, parallel fuzzing across all targets for a long budget, Stryker mutation testing
 across all Protocol source, and high-iteration property checks at 100,000 iterations.
@@ -274,8 +273,9 @@ or the head of the dispatched ref):
 2. `deep` and `regression` call `deep.yml` and `regression.yml` as reusable workflows
    with `contents: read`. A called deep run is always strict, so a release cannot shorten
    the fuzz budget, skip a fuzz target or lower a mutation floor.
-3. `build-and-package` needs both tiers. It packs the CLI tool, publishes the five
-   self-contained archives, smoke-tests the linux-x64 archive with no .NET on `PATH`,
+3. `build-and-package` needs both tiers. It packs the tools, takes the five native archives
+   of `diffra` that the deep tier built and tried, publishes self-contained archives of the
+   other programs, smoke-tests the linux-x64 archives with no .NET on `PATH`,
    and writes `SHA256SUMS`. It runs no tests of its own; the deep tier covers them.
 4. `publish-github-release` runs only for a tag push, never for a dispatch (even on a tag
    ref). It needs the build and both tiers, and is the only job with `contents: write`.

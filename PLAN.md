@@ -44,7 +44,7 @@ failed condition pauses the rollout at that repository until the cause is fixed.
 
 The root file, `record`, every converter, comparison, history, the reports, the Action, other hosts, sinks, agents,
 editors, the server and the pages are built. The [feature status](docs/README.md#feature-status) table lists each one
-and how far it has been tried. Records 0011 to 0014 propose what goes beyond the accepted decisions; the owner accepts,
+and how far it has been tried. Records 0011 to 0015 propose what goes beyond the accepted decisions; the owner accepts,
 changes or drops each.
 
 ## Before 1.0.0
@@ -56,17 +56,17 @@ In this order, because each step can change what the next one relies on.
 2. **See it run here.** Merge the stack, let `main` record at least ten commits, and read the reports. Then lower the
    package size budget in `baselines/dogfood/rules.json` to 50,000 bytes again; it was raised once for the stack.
 3. **Adopt** the three repositories in order, applying the review triggers to each.
-4. **Try for real what has only met stand-ins**, or mark it experimental: each CI host, each sink, the server on
+4. **Run the deep tier by hand** once, since it builds the native archives of every platform
+   ([0015](docs/adr/0015-a-native-cli.md)) and only the Linux x64 build is tried on a pull request.
+5. **Try for real what has only met stand-ins**, or mark it experimental: each CI host, each sink, the server on
    Cloudflare with real CI tokens and sign-in, the container image, and the extension in VS Code.
-5. **Release the candidate.** Tag `v1.0.0-rc.1`, and use the Action's `version` input with it, which downloads a
+6. **Release the candidate.** Tag `v1.0.0-rc.1`, and use the Action's `version` input with it, which downloads a
    release and has not run yet. Freeze its regression corpus as
    [Releasing Diffra](docs/artifact-delivery-and-ci.md#releasing-diffra) says.
-6. **Promise.** Accept [0014](docs/adr/0014-what-1-0-promises.md), write the list of names again, and release 1.0.0.
+7. **Promise.** Accept [0014](docs/adr/0014-what-1-0-promises.md), write the list of names again, and release 1.0.0.
 
 ## After 1.0
 
-- A native CI build without the web server of `present` ([0007](docs/adr/0007-packaging-providers-and-the-action.md)
-  decision 1).
 - Visual comparison of images.
 - Removal of the earlier commands and the scripts of the package size gate.
 - The Marketplace and NuGet.org.

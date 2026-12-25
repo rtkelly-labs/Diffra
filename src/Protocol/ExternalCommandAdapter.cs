@@ -216,7 +216,7 @@ public static class ExternalCommandAdapter
         var arguments = new JsonArray();
         foreach (var arg in options.Arguments)
         {
-            arguments.Add(JsonValue.Create(arg));
+            arguments.Add((JsonNode)JsonValue.Create(arg));
         }
 
         var environment = new JsonObject();

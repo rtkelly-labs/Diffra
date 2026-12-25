@@ -25,7 +25,7 @@ internal static class ConvertCommand
 
         if (options.Has("json"))
         {
-            Console.WriteLine(JsonSerializer.Serialize(found.Select(converter => new { converter.Name, Type = converter.DatasetType, converter.Reads }), Common.Json));
+            Console.WriteLine(JsonSerializer.Serialize([.. found.Select(converter => new ListedConverter(converter.Name, converter.DatasetType, converter.Reads))], Common.Json.IReadOnlyListListedConverter));
             return 0;
         }
 
@@ -84,7 +84,7 @@ internal static class ConvertCommand
             return 1;
         }
 
-        var json = JsonSerializer.Serialize(new { type = converter.DatasetType, result.Sources, result.Truncated, data = JsonNode.Parse(data) }, Common.Json);
+        var json = JsonSerializer.Serialize(new ConvertedFile(converter.DatasetType, result.Sources, result.Truncated, JsonNode.Parse(data)), Common.Json.ConvertedFile);
         if (options.Get("out") is { } path)
         {
             Common.Write(path, json + "\n");

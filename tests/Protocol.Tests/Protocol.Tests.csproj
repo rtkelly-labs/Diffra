@@ -13,5 +13,6 @@
     <ProjectReference Include="../../src/Protocol/Diffra.Protocol.csproj" />
     <ProjectReference Include="../../src/Graph/Diffra.Graph.csproj" />
     <ProjectReference Include="../../src/RootFile/Diffra.RootFile.csproj" />
+    <ProjectReference Include="../../src/Serve/Diffra.Serve.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

@@ -18,6 +18,9 @@ public sealed record NumericPolicy(
 /// <summary>Policy identity included in an assessment.</summary>
 public sealed record PolicyProvenance(string Id, string Version, string RulesDigest);
 
+/// <summary>The increases a finding was judged against.</summary>
+public sealed record NumericLimit(string? Absolute, string? Relative);
+
 /// <summary>Finding emitted while evaluating a numeric delta.</summary>
 public sealed record AssessmentFinding(
     string Id,
@@ -47,12 +50,6 @@ public static class AssessmentEvaluator
     public const string AssessmentSchema = "https://diffra.dev/schemas/assessment-v1.schema.json";
     public const string EvaluatorId = "diffra.numeric-policy";
     public const string EvaluatorVersion = "1.0.0";
-
-    private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        WriteIndented = false
-    };
 
     public static AssessmentDocument Evaluate(DeltaDocument delta, NumericPolicy policy)
     {
@@ -119,10 +116,10 @@ public static class AssessmentEvaluator
                 var status = severity switch { 3 => "needs-review", 2 => "fail", 1 => "warn", _ => "pass" };
                 var limit = severity switch
                 {
-                    3 => (object?)new { absolute = Format(policy.FailAboveAbsoluteIncrease ?? policy.WarnAboveAbsoluteIncrease), relative = Format(policy.FailAboveRelativeIncrease ?? policy.WarnAboveRelativeIncrease) },
-                    2 => (object?)new { absolute = Format(policy.FailAboveAbsoluteIncrease), relative = Format(policy.FailAboveRelativeIncrease) },
-                    1 => new { absolute = Format(policy.WarnAboveAbsoluteIncrease), relative = Format(policy.WarnAboveRelativeIncrease) },
-                    _ => new { absolute = Format(policy.WarnAboveAbsoluteIncrease ?? policy.FailAboveAbsoluteIncrease), relative = Format(policy.WarnAboveRelativeIncrease ?? policy.FailAboveRelativeIncrease) }
+                    3 => new NumericLimit(Format(policy.FailAboveAbsoluteIncrease ?? policy.WarnAboveAbsoluteIncrease), Format(policy.FailAboveRelativeIncrease ?? policy.WarnAboveRelativeIncrease)),
+                    2 => new NumericLimit(Format(policy.FailAboveAbsoluteIncrease), Format(policy.FailAboveRelativeIncrease)),
+                    1 => new NumericLimit(Format(policy.WarnAboveAbsoluteIncrease), Format(policy.WarnAboveRelativeIncrease)),
+                    _ => new NumericLimit(Format(policy.WarnAboveAbsoluteIncrease ?? policy.FailAboveAbsoluteIncrease), Format(policy.WarnAboveRelativeIncrease ?? policy.FailAboveRelativeIncrease))
                 };
                 findings.Add(new AssessmentFinding(
                     $"numeric-policy:{change.Path}",
@@ -207,20 +204,12 @@ public static class AssessmentEvaluator
         IReadOnlyList<AssessmentFinding> findings,
         AssessmentProvenance provenance)
     {
-        var projection = new
-        {
-            schema = AssessmentSchema,
-            deltaId,
-            deltaStatus,
-            policy,
-            outcome,
-            findings,
-            provenance
-        };
-        var projectionBytes = JsonSerializer.SerializeToUtf8Bytes(projection, SerializerOptions);
+        // The ID is of everything but itself; a null is not written.
+        var document = new AssessmentDocument(AssessmentSchema, null!, deltaId, deltaStatus, policy, outcome, findings, provenance);
+        var projectionBytes = JsonSerializer.SerializeToUtf8Bytes(document, DocumentContext.Default.AssessmentDocument);
         var canonical = CanonicalJson.Canonicalize(projectionBytes);
         var framed = Encoding.UTF8.GetBytes("diffra/v1\0assessment\0").Concat(canonical).ToArray();
         var id = $"sha256:{Convert.ToHexStringLower(SHA256.HashData(framed))}";
-        return new AssessmentDocument(AssessmentSchema, id, deltaId, deltaStatus, policy, outcome, findings, provenance);
+        return document with { Id = id };
     }
 }

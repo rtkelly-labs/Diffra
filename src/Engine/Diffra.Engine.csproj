@@ -7,6 +7,7 @@
     <AssemblyName>Diffra.Engine</AssemblyName>
     <RootNamespace>Diffra.Engine</RootNamespace>
     <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Converters/Diffra.Converters.csproj" />

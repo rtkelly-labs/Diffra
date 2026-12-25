@@ -158,7 +158,8 @@ jobs:
             echo "matrix=$matrix"
           } >> "$GITHUB_OUTPUT"
 
-  # 1. Light platform matrix: native self-contained archive smoke test across five platforms
+  # 1. Light platform matrix: a native build can only be made on its own system, so each of the five platforms builds
+  # the archive of `diffra`, tries it with no .NET in reach, and hands it on. A release ships these files.
   platform:
     name: platform (${{ matrix.platform }})
     needs: validate
@@ -202,7 +203,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "DIFFRA_VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Publish self-contained single-file archive
+      - name: Publish native archive
         shell: bash
         env:
           RID: ${{ matrix.rid }}
@@ -213,11 +214,8 @@ jobs:
           dotnet publish src/Cli/Diffra.Cli.csproj \
             --configuration Release \
             -r "$RID" \
-            --self-contained true \
-            -p:PublishSingleFile=true \
-            -p:IncludeNativeLibrariesForSelfExtract=true \
-            -p:PublishTrimmed=false \
-            -p:PublishAot=false \
+            -p:PublishAot=true \
+            -p:PackAsTool=false \
             -o "$dist_dir"
 
           cp LICENSE README.md "$dist_dir/"
@@ -236,7 +234,7 @@ jobs:
           archive_size=$(wc -c < "artifacts/${archive_name}" | tr -d ' ')
           echo "ARCHIVE_SIZE=$archive_size" >> "$GITHUB_ENV"
 
-      - name: Smoke test self-contained archive without .NET on PATH
+      - name: Smoke test native archive without .NET on PATH
         shell: bash
         env:
           RID: ${{ matrix.rid }}
@@ -279,7 +277,7 @@ jobs:
           fi
 
           echo "Running --help..."
-          if sc --help; then
+          if sc --help && sc converters --json > /dev/null && sc convert openapi server/openapi.json > /dev/null; then
             echo "Running file workflow smoke test..."
             mkdir -p temp/smoke-sc-run
             if sc collect \
@@ -348,6 +346,13 @@ jobs:
           }
           EOF
           cat "metadata/platform-$PLATFORM.json"
+
+      - name: Upload the archive
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: diffra-native-${{ matrix.rid }}
+          path: artifacts/${{ env.ARCHIVE_NAME }}
+          if-no-files-found: error
 
       - name: Upload platform metadata
         if: always()

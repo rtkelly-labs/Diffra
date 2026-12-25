@@ -3,5 +3,6 @@
     <AssemblyName>Diffra.Protocol</AssemblyName>
     <RootNamespace>Diffra.Protocol</RootNamespace>
     <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 </Project>

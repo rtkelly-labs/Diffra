@@ -37,7 +37,7 @@ internal static class TrendCommand
         switch (options.Get("format") ?? "text")
         {
             case "json":
-                Console.WriteLine(JsonSerializer.Serialize(trends, Common.Json));
+                Console.WriteLine(JsonSerializer.Serialize(trends, Common.Json.IReadOnlyListTrend));
                 break;
             case "csv":
                 Console.Write(Csv(trends));

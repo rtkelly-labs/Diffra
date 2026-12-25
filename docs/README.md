@@ -21,6 +21,7 @@ differential testing. The [repository README](../README.md) has a runnable local
 | [Agents](agents.md) | The MCP server, and setting up coding agents |
 | [Editors](editors.md) | Completion for the root file, the VS Code extension, the container and commit hooks |
 | [The server](server.md) | Keeping the records of many repositories on Cloudflare: setting up, who may send and read, and the API |
+| [The pages](web.md) | The web pages, which also open a result or try rules without a server |
 | [Protocol v1](protocol.md) | Document shapes, result states, and CLI flow |
 | [Trust and identity](trust-and-identity.md) | The hash rules and baseline roles the current code implements, and the removed promotion design |
 | [Publication](publication.md) | The route into `docs.ryankelly.dev` and its build dependencies |
@@ -71,7 +72,7 @@ built.
 | Sending results to other services (`diffra-connect send`) | Companion; tested against stand-ins for their APIs, not yet with the services themselves | [`docs/sinks.md`](sinks.md), `src/Connect/Sinks/` | [0008](adr/0008-optional-events-and-telemetry.md) |
 | MCP server for agents (`mcp`) | CLI | [`docs/agents.md`](agents.md), `src/Cli/McpCommand.cs` | |
 | Editor schema and extension, container image, pre-commit hooks | Built; the extension has not been run in VS Code | [`docs/editors.md`](editors.md), `integrations/` | |
-| Server for many repositories | Built and tested in Cloudflare's local runtime; not deployed | [`docs/server.md`](server.md), `server/` | [0013](adr/0013-an-optional-server-and-pages.md) (proposed) |
+| Server for many repositories, and pages | Built and tested in Cloudflare's local runtime; not deployed | [`docs/server.md`](server.md), [`docs/web.md`](web.md), `server/`, `web/` | [0013](adr/0013-an-optional-server-and-pages.md) (proposed) |
 | Earlier project file, typed metrics and collection root | Project file superseded by the root file; collection root kept, with no replacement yet | `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json`, `examples/project-file/` | [0002](adr/0002-project-file-and-datasets.md) |
 | `baseline verify`, `baseline update`, promotion commands | Not planned: approval and promotion are not part of the open tool | | [0005](adr/0005-surface-do-not-enforce.md) |
 | Cross-version migrations | Not planned during alpha: unreadable records are skipped and counted | | [0004](adr/0004-records-integrity-and-storage.md) |

@@ -1,0 +1,15 @@
+@if (numbers.Count > 1)
+{
+    <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" role="img" aria-label="@($"The last {numbers.Count} recorded values")"><path d="@Path" /></svg>
+}
+
+@code {
+    private List<double> numbers = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Values { get; set; } = [];
+
+    private string Path => Plot.Path(numbers, 100, 24, 2);
+
+    protected override void OnParametersSet() => numbers = [.. Values.Select(Plot.Number).Where(double.IsFinite)];
+}

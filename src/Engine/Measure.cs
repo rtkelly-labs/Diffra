@@ -89,7 +89,14 @@ public static class Show
             return "none";
         }
 
-        return value.Number is { } number && field.Numeric ? Number(number, field) : Short(value.ToString());
+        if (value.Number is { } number && field.Numeric)
+        {
+            return Number(number, field);
+        }
+
+        // Of a record, the parts that are compared, each in its own unit.
+        var parts = field.Kind != MeasureKind.Record ? [] : (field.Parts ?? []).Where(part => value.Parts.GetValueOrDefault(part.Name) is { Length: > 0 }).Select(part => $"{part.Name} {Value(value.Part(part.Name), part)}").ToList();
+        return Short(parts.Count > 0 ? string.Join(", ", parts) : value.ToString());
     }
 
     /// <summary>A number with its unit.</summary>

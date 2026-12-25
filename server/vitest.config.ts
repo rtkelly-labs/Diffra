@@ -18,5 +18,6 @@ export default defineConfig(async () => ({
       },
     }),
   ],
-  test: { setupFiles: ["./test/setup.ts"] },
+  // e2e/ has tests for a browser, which Node runs.
+  test: { include: ["test/**/*.test.ts"], setupFiles: ["./test/setup.ts"] },
 }));

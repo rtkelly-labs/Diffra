@@ -54,6 +54,18 @@
       "kind": "PackageReference",
       "name": "xunit.runner.visualstudio",
       "reason": "Test adapter that mutation testing needs. Test-only."
+    },
+    {
+      "project": "web/Diffra.Web.csproj",
+      "kind": "PackageReference",
+      "name": "Microsoft.AspNetCore.Components.WebAssembly",
+      "reason": "The pages are .NET that runs in the browser, so they use the same engine as the CLI. Never in the CLI."
+    },
+    {
+      "project": "web/Diffra.Web.csproj",
+      "kind": "PackageReference",
+      "name": "Microsoft.AspNetCore.Components.WebAssembly.DevServer",
+      "reason": "Serves the pages for `dotnet run`. Build-time only and not published."
     }
   ]
 }

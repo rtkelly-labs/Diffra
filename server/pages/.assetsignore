@@ -1,0 +1,4 @@
+# Cloudflare packs files itself.
+*.br
+*.gz
+.assetsignore

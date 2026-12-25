@@ -1,0 +1,124 @@
+@page "/open"
+@page "/rules"
+@inject NavigationManager Navigation
+
+<PageTitle>@(example ? "Try rules" : "Open files") · Diffra</PageTitle>
+<h1 tabindex="-1">@(example ? "Try rules" : "Open files")</h1>
+<p>
+    @if (example)
+    {
+        @:Change the root file and see what the example project's last commit would be told. Open your own records to try them instead.
+    }
+    else
+    {
+        @:Open the archive <code>diffra-result</code> of a CI run, a <code>result.json</code>, or records with a root file. The files stay in your browser.
+    }
+</p>
+
+<div class="drop">
+    <label for="files">Choose files, or drop them here</label>
+    <InputFile id="files" multiple OnChange="Read" />
+</div>
+@foreach (var problem in bench.Problems)
+{
+    <Notice Title="@problem" />
+}
+
+@if (bench.Commits.Count > 0)
+{
+    <section>
+        <h2><label for="root">Root file</label></h2>
+        <textarea id="root" class="code" rows="22" spellcheck="false" value="@bench.RootFile" @oninput="Change"></textarea>
+        <p class="quiet">@TextReport.Count(bench.Commits.Count, "commit"). The newest is compared with the others.@(bench.RootFile is null ? " Paste or open the root file to compare them." : string.Empty)</p>
+    </section>
+}
+
+<div aria-live="polite">
+    @if (wrong is not null)
+    {
+        <Notice Title="@wrong" />
+    }
+</div>
+@if (result is not null)
+{
+    <ResultView Result="result" HeadingLevel="2">
+        <Data Context="dataset">
+            <DataLoader Dataset="dataset" Result="result" Records="bench.Records" />
+        </Data>
+    </ResultView>
+}
+
+@code {
+    private Workbench bench = new();
+    private bool example;
+    private DiffraResult? result;
+    private string? wrong;
+    private int edits;
+
+    protected override void OnParametersSet()
+    {
+        var wanted = Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("rules", StringComparison.Ordinal);
+        if (wanted == example)
+        {
+            return;
+        }
+
+        (example, bench, result, wrong) = (wanted, new Workbench(), null, null);
+        if (example)
+        {
+            foreach (var record in DemoSource.All)
+            {
+                bench.Add(record);
+            }
+
+            bench.RootFile = DemoSource.RootFile;
+            Compare();
+        }
+    }
+
+    private async Task Read(InputFileChangeEventArgs chosen)
+    {
+        var next = new Workbench { RootFile = example ? bench.RootFile : null };
+        foreach (var file in chosen.GetMultipleFiles(500))
+        {
+            if (file.Size > Workbench.MaximumBytes)
+            {
+                next.Problems.Add($"{file.Name} is larger than {Workbench.MaximumBytes / 1024 / 1024} MiB.");
+                continue;
+            }
+
+            using var copy = new MemoryStream();
+            await file.OpenReadStream(Workbench.MaximumBytes).CopyToAsync(copy);
+            next.Add(file.Name, copy.ToArray());
+        }
+
+        bench = next;
+        Compare();
+    }
+
+    // A comparison takes a noticeable part of a second here, so it waits until the typing pauses.
+    private async Task Change(ChangeEventArgs change)
+    {
+        var (edit, edited) = (++edits, bench);
+        bench.RootFile = change.Value?.ToString();
+        await Task.Delay(250);
+        if (edit == edits && edited == bench)
+        {
+            Compare();
+        }
+    }
+
+    // While somebody types, the last result that made sense stays below what is wrong now.
+    private void Compare()
+    {
+        try
+        {
+            result = bench.Compare();
+            wrong = null;
+        }
+        catch (SourceException exception)
+        {
+            wrong = exception.Message;
+        }
+    }
+}

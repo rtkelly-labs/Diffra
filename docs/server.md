@@ -9,10 +9,11 @@ dependencies.
 
 ## Set up
 
-You need a Cloudflare account. In `server/`:
+You need a Cloudflare account, and the .NET SDK for the pages. In `server/`:
 
 ```bash
 npm ci
+npm run pages                        # builds web/; leave it out for a server without pages
 npx wrangler d1 create diffra        # put the id it prints in wrangler.jsonc
 npx wrangler r2 bucket create diffra
 npx wrangler d1 migrations apply diffra --remote

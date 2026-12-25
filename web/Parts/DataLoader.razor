@@ -1,0 +1,49 @@
+@* Gets a dataset's data when somebody asks, because it can be large. *@
+@if (after is { } values)
+{
+    <DatasetView Type="@Dataset.Type" After="values" Before="before" />
+}
+else if (problem is not null)
+{
+    <Notice Title="The data could not be read">@problem</Notice>
+}
+else
+{
+    <p><button disabled="@loading" @onclick="Load">@(loading ? "Reading…" : "Show the data")</button></p>
+}
+
+@code {
+    private DatasetValues? after;
+    private DatasetValues? before;
+    private bool loading;
+    private string? problem;
+
+    [Parameter, EditorRequired]
+    public DatasetResult Dataset { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public DiffraResult Result { get; set; } = default!;
+
+    /// <summary>Gives a commit's records.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, Task<IReadOnlyList<CommitRecord>>> Records { get; set; } = default!;
+
+    private async Task Load()
+    {
+        loading = true;
+        try
+        {
+            after = await Find(Result.Commit);
+            before = Dataset.State == "compared" && Result.Point.Commit is { } commit ? await Find(commit) : null;
+            problem = after is null ? "It is no longer kept, or this commit has no record." : null;
+        }
+        catch (Exception exception) when (exception is SourceException or InvalidDataException)
+        {
+            problem = exception.Message;
+        }
+
+        loading = false;
+    }
+
+    private async Task<DatasetValues?> Find(string commit) => RecordView.Of(await Records(commit), Shapes.Empty).Find(RecordEntries.IdentityOf(Dataset.Project, Dataset.Name, null, Dataset.Dimensions));
+}

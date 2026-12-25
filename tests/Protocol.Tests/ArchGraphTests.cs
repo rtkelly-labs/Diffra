@@ -622,7 +622,7 @@ public static class ArchGraphTests
                 "--root-file", rootFile, "--run-dir", runDir, "--json");
             Equal(0, recExit);
             True(recOut.Contains("\"status\":\"rejected\"", StringComparison.Ordinal), "ambiguous converter config records rejected entry");
-            True(recOut.Contains("multiple architecture converters", StringComparison.OrdinalIgnoreCase), "rejection explains multiple converters");
+            True(recOut.Contains("multiple converters", StringComparison.OrdinalIgnoreCase), "rejection explains multiple converters");
         }
         finally
         {

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The built-in converters, each fed documents shaped as its tool writes them. An executable suite, like Protocol.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Diffra.Converters.Tests</AssemblyName>
+    <RootNamespace>Diffra.Converters.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1515;CA1707;CA1822</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Harness/Suite.cs" Link="Harness/Suite.cs" />
+    <ProjectReference Include="../../src/Converters/Diffra.Converters.csproj" />
+    <ProjectReference Include="../../src/RootFile/Diffra.RootFile.csproj" />
+  </ItemGroup>
+</Project>

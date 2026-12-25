@@ -7,6 +7,7 @@
     <Project Path="src/RootFile/Diffra.RootFile.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Converters.Tests/Converters.Tests.csproj" />
     <Project Path="tests/Protocol.Tests/Protocol.Tests.csproj" />
     <Project Path="tests/regression/Diffra.Regression.csproj" />
   </Folder>

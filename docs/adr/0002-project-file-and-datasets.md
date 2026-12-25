@@ -74,33 +74,14 @@ emitter's error never reached the pull request.
 
 ## Current code
 
-`schemas/root-file-v1.schema.json` and `examples/root-file/` describe the root file in this
-record: settings, datasets with named rule sets, `required: false`, and projects that map each
-dataset to a rule set, or to `null` to record it without rules. The file's name in a repository
-is not decided. The standard dataset types are those of the earlier project file
-(`diffra/benchmark@1`, `diffra/size@1` and others); there is no table type with declared columns
-(decision 11), and CI timing and the job graph (decision 6) have no type yet.
-[Dataset types and converters](../datasets.md) proposes each standard type's shape, identity,
-converters, comparison and tests; none of it is built. The Baseline reference and bundle
-manifest schemas still allow a `previous-release` role (decision 13).
+`schemas/root-file-v1.schema.json` and `examples/root-file/` describe the root file in this record. The file is
+`diffra.yml`. `src/RootFile/` loads it and checks what the schema cannot, such as that each dataset a project
+selects is declared. It accepts a small part of YAML: one document, no anchors, aliases or tags, and no duplicate
+keys.
 
-`src/RootFile/` loads the root file. It checks what the schema cannot: that each dataset a
-project selects is declared, that each rule set a project applies is defined on that dataset,
-that a custom dataset type is declared under `types`, and that each `stratify` entry is declared
-under `dimensions`. It reads datasets, rule-set names, units, sources, whether a dataset is keyed,
-the dimensions each is stratified by, the planned values of each dimension, projects and settings, and accepts a small
-part of YAML (one document, no anchors, aliases or tags, no duplicate keys). It does not validate
-the file against the schema, so rule bodies are checked only by the schema. [Recording a run](../record.md) specifies `diffra record` (decision 8) and
-`schemas/record-entry-v1.schema.json` the entries it writes. Both cover a `--value` and the
-dataset's `from` source, with `from` preferred. `src/Cli/RecordCommand.cs` is the command: it
-loads the root file and records a `--value`, a skipped or a failed dataset, and saves every
-problem as a rejected entry. Only the `files` converter for `diffra/size@1` exists, so `from`
-cannot be read for other types yet, and the schema still requires `from` on every dataset. `src/Protocol/Recording.cs` validates an entry against the
-schema's rules, appends entries to and reads an entries file, refuses a different value for the
-same job and attempt unless it replaces, and merges the entries of every job by the proposed
-rules; no collecting job calls the merge yet.
+`src/Cli/RecordCommand.cs` is `diffra record` (decision 8), specified in [Recording a run](../record.md). It saves
+every problem as a rejected entry. `src/Converters/` has one registry of types and formats, and converters for sizes, findings and module graphs. [Dataset types and
+converters](../datasets.md) lists them. The other types have none yet.
 
-`schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json` and
-`examples/project-file/` describe the earlier single-project, metric-based design. The root
-schema copies their rule shapes rather than referring to them. They are kept because the
-collection root has no replacement yet.
+`schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json` and `examples/project-file/` describe the
+earlier single-project, metric-based design, and are kept because the collection root has no replacement yet.

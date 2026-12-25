@@ -88,6 +88,9 @@ jobs:
       - name: Run protocol and integration test suite
         run: dotnet run --project tests/Protocol.Tests/Protocol.Tests.csproj --configuration Release --no-build
 
+      - name: Run converter tests
+        run: dotnet run --project tests/Converters.Tests/Converters.Tests.csproj --configuration Release --no-build
+
       - name: Audit package vulnerabilities
         run: dotnet list package --vulnerable --include-transitive
 

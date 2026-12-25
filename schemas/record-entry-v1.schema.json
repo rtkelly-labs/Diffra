@@ -85,6 +85,28 @@
         "array"
       ]
     },
+    "truncated": {
+      "description": "How many keys the root file's budget dropped from each field of `data`. Totals stay exact.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647
+      }
+    },
+    "notes": {
+      "description": "What the converter noted about `data`, such as samples that have no decimal value.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
     "reason": {
       "$ref": "#/$defs/text"
     },
@@ -407,6 +429,15 @@
         "sha256": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "formatVersion": {
+          "description": "The version of the format the converter found in the file, when the format states one.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/trimmed"
+            }
+          ],
+          "maxLength": 100
         }
       }
     },
@@ -415,5 +446,13 @@
       "type": "string",
       "maxLength": 2000
     }
+  },
+  "dependentRequired": {
+    "truncated": [
+      "data"
+    ],
+    "notes": [
+      "data"
+    ]
   }
 }

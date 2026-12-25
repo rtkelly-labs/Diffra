@@ -8,7 +8,7 @@ namespace Diffra.Protocol.Tests;
 /// Checks the <c>files</c> converter for <c>diffra/size@1</c> and its glob matcher: the length and
 /// digest of each matched file, keys in ordinal order whatever order the files are found in, links
 /// not followed, and the entry rejected when nothing matches, when a link is matched, or when more
-/// files match than the safety limit or the <c>maxKeys</c> budget.
+/// files match than the safety limit.
 /// </summary>
 public static class SizeConverterTests
 {
@@ -29,7 +29,7 @@ public static class SizeConverterTests
         RejectsAFileThatIsNotRegular();
         RefusesALoneSurrogate();
         RejectsMoreFilesThanTheLimit();
-        RejectsMoreFilesThanTheBudget();
+        KeepsTheLargestFilesWithinTheBudget();
         Console.WriteLine("PASS size converter");
     }
 
@@ -323,15 +323,18 @@ public static class SizeConverterTests
         Equal("More than 1000 files match 'many/*.bin', the most one entry can read.", over.Problems.Single());
     }
 
-    private static void RejectsMoreFilesThanTheBudget()
+    // The budget keeps the largest files, counts the rest, and leaves the total exact.
+    private static void KeepsTheLargestFilesWithinTheBudget()
     {
         using var folder = new Folder();
         folder.Write("a.bin", 1);
         folder.Write("b.bin", 2);
-        Equal(0, SizeConverter.Read(folder.Root, "*.bin", maximumKeys: 2).Problems.Count);
+        Equal(0, SizeConverter.Read(folder.Root, "*.bin", maximumKeys: 2).Truncated.Count);
         var over = SizeConverter.Read(folder.Root, "*.bin", maximumKeys: 1);
-        Equal(null, over.Data);
-        Equal(true, over.Problems.Single().StartsWith("2 files match '*.bin', more than the root file's maxKeys budget of 1.", StringComparison.Ordinal));
+        Equal(0, over.Problems.Count);
+        Equal(1, over.Truncated["files"]);
+        Equal(2, over.Sources.Count);
+        Equal("""{"files":{"b.bin":{"value":"2"}},"total":{"value":"3"}}""", over.Data);
     }
 
     private static string Paths(Folder folder, string glob)

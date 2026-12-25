@@ -109,7 +109,7 @@ public static class ArchGraphConverter
                 return Rejected(sources, $"'{relativePath}' cannot be read: {exception.Message}");
             }
 
-            var digest = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            var digest = System.Convert.ToHexStringLower(SHA256.HashData(bytes));
             sources.Add(new ConverterSource(relativePath, format, digest));
 
             try
@@ -132,8 +132,44 @@ public static class ArchGraphConverter
         }
 
         var merged = graphs.Count == 1 ? graphs[0] : MergeGraphs(graphs, layers);
-        var (dataJson, _, _) = ArchGraphJson.SerializeDatasetData(merged, maximumKeys);
-        return new ConverterResult(sources, dataJson, []);
+        return Finish(merged, sources, maximumKeys);
+    }
+
+    /// <summary>Converts files already read, such as those dropped on a page.</summary>
+    internal static ConverterResult Convert(string format, IReadOnlyList<InputFile> files, ConverterContext context)
+    {
+        var sources = files.Select(file => new ConverterSource(file.Path, format, System.Convert.ToHexStringLower(SHA256.HashData(file.Bytes)))).ToList();
+        var graphs = new List<ArchGraphDocument>(files.Count);
+        foreach (var file in files)
+        {
+            try
+            {
+                graphs.Add(ParseDocument(file.Bytes, format, targetId: null, layers: null));
+            }
+            catch (Exception exception) when (exception is JsonException or InvalidDataException or ArgumentException)
+            {
+                return Rejected(sources, $"'{file.Path}' could not be read as '{format}': {exception.Message}");
+            }
+        }
+
+        return Finish(graphs.Count == 1 ? graphs[0] : MergeGraphs(graphs, null), sources, context.MaximumKeys);
+    }
+
+    private static ConverterResult Finish(ArchGraphDocument graph, List<ConverterSource> sources, int? maximumKeys)
+    {
+        var (data, droppedNodes, droppedEdges) = ArchGraphJson.SerializeDatasetData(graph, maximumKeys);
+        var truncated = new Dictionary<string, int>();
+        if (droppedNodes > 0)
+        {
+            truncated["nodes"] = droppedNodes;
+        }
+
+        if (droppedEdges > 0)
+        {
+            truncated["edges"] = droppedEdges;
+        }
+
+        return new ConverterResult(sources, data, []) { Truncated = truncated };
     }
 
     /// <summary>Parses a single architecture graph file in any supported format into a canonical <see cref="ArchGraphDocument"/>.</summary>

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Diffra.Protocol;
 using Diffra.Protocol.Tests;
+using Diffra.Testing;
 
 var tests = new (string Name, Action Run)[]
 {
@@ -23,35 +24,44 @@ var tests = new (string Name, Action Run)[]
     ("rejects unrecognized evidence fields", RejectsUnknownEvidenceFields),
 };
 
+var suite = new Suite("protocol").Group("Identity");
 foreach (var (name, run) in tests)
 {
-    run();
-    Console.WriteLine($"PASS {name}");
+    suite.Test(name, run);
 }
 
-Console.WriteLine($"Passed {tests.Length} protocol identity checks.");
-ComparisonTests.RunAll();
-ReportingTests.RunAll();
-AttentionTests.RunAll();
-CollectTests.RunAll();
-DiffEvalTests.RunAll();
-SampleFixtureTests.RunAll();
-CasAndBundleTests.RunAll();
-PresentationTests.RunAll();
-CoverageTests.RunAll();
-TimeSeriesGraphTests.RunAll();
-RootFileTests.RunAll();
-RecordEntryTests.RunAll();
-CloudEventsTests.RunAll();
-GraphTests.RunAll();
-ArchGraphTests.RunAll();
-PackageReferenceTests.RunAll();
-ExternalCommandAdapterTests.RunAll();
-BaselineTrustTests.RunAll();
-DogfoodPipelineTests.RunAll();
-SizeConverterTests.RunAll();
-RecordCommandTests.RunAll();
-MergeCommandTests.RunAll();
+(string Name, Action Run)[] suites =
+[
+    ("Comparison", ComparisonTests.RunAll),
+    ("Reporting", ReportingTests.RunAll),
+    ("Attention", AttentionTests.RunAll),
+    ("Collect", CollectTests.RunAll),
+    ("DiffEval", DiffEvalTests.RunAll),
+    ("SampleFixture", SampleFixtureTests.RunAll),
+    ("CasAndBundle", CasAndBundleTests.RunAll),
+    ("Presentation", PresentationTests.RunAll),
+    ("Coverage", CoverageTests.RunAll),
+    ("TimeSeriesGraph", TimeSeriesGraphTests.RunAll),
+    ("RootFile", RootFileTests.RunAll),
+    ("RecordEntry", RecordEntryTests.RunAll),
+    ("CloudEvents", CloudEventsTests.RunAll),
+    ("Graph", GraphTests.RunAll),
+    ("ArchGraph", ArchGraphTests.RunAll),
+    ("PackageReference", PackageReferenceTests.RunAll),
+    ("ExternalCommandAdapter", ExternalCommandAdapterTests.RunAll),
+    ("BaselineTrust", BaselineTrustTests.RunAll),
+    ("DogfoodPipeline", DogfoodPipelineTests.RunAll),
+    ("SizeConverter", SizeConverterTests.RunAll),
+    ("SarifConverter", SarifConverterTests.RunAll),
+    ("RecordCommand", RecordCommandTests.RunAll),
+    ("MergeCommand", MergeCommandTests.RunAll),
+];
+foreach (var (name, run) in suites)
+{
+    suite.Group(name).Test("every check", run);
+}
+
+return suite.Run(args);
 
 static void CanonicalizesObjectsAndStrings()
 {

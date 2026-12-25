@@ -19,6 +19,7 @@ public static class ComparisonTests
             .Test("each dimension value is compared with itself", Dimensions)
             .Test("a dataset with no rules is shown, and one finding says it changed", NoRules)
             .Test("skipped, failed and missing datasets are told apart", States)
+            .Test("a dataset missing because it was rejected is one finding, with the reason", RejectedOnce)
             .Test("a changed root file is said first", Inputs)
             .Test("flame graphs are compared by share of samples", Flames)
             .Test("package versions, licences and totals", Packages)
@@ -53,6 +54,23 @@ public static class ComparisonTests
         Check.Equal("fail: 1 → 2 (+100%)", World.Lines(result));
         Check.Contains("2 commits back", string.Join(' ', result.Datasets.Single(dataset => dataset.Name == "n").Notes));
         Check.Equal(0, result.Datasets.Single(dataset => dataset.Name == "size").Notes.Count);
+    }
+
+    private static void RejectedOnce()
+    {
+        var record = World.Record(2, ("size", Files("a=1"))) with
+        {
+            Findings =
+            [
+                new MergeFinding(MergeFindingKind.NotCollected, "main/n was not collected."),
+                new MergeFinding(MergeFindingKind.NotCollected, "main/other was not collected."),
+                new MergeFinding(MergeFindingKind.Rejected, "main/n was rejected in job 'j' attempt 1: No file matches 'x'."),
+                new MergeFinding(MergeFindingKind.Rejected, "main/size was rejected in job 'k' attempt 1: broken."),
+            ],
+        };
+        Check.Equal(
+            "changed: main/size was rejected in job 'k' attempt 1: broken.\nwarn: main/n was rejected in job 'j' attempt 1: No file matches 'x'.\nwarn: main/other was not collected.",
+            string.Join('\n', World.Lines(new World(Size, "size: r").Run(record, World.Record(1, ("size", Files("a=1"))))).Split('\n').Order(StringComparer.Ordinal)));
     }
 
     private static CommitRecord Cut(int number, string files) =>

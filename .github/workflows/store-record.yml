@@ -1,0 +1,63 @@
+name: Store record
+
+# Puts the record that this run made of a commit on main on the branch diffra-history, and sends the result to a
+# Diffra server where the repository names one. Kept apart from measuring, so that only this can write.
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: The full id of the commit that was measured.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    name: store
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      DIFFRA_COMMIT: ${{ inputs.commit }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - name: Set up Diffra
+        uses: ./
+        with:
+          command: setup
+
+      - name: Download the result
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: diffra-result
+          path: ${{ runner.temp }}/diffra-result
+
+      - name: Check whose record it is
+        env:
+          RECORD: ${{ runner.temp }}/diffra-result/record.json
+        run: |
+          if [ "$(jq -r .commit "$RECORD")" != "$DIFFRA_COMMIT" ]; then
+            echo "::error::The record is not of $DIFFRA_COMMIT."
+            exit 1
+          fi
+
+      - name: Store it on the history branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: diffra-connect publish "$RUNNER_TEMP/diffra-result/record.json" --host github
+
+      # A server is optional, and one that cannot be reached is no reason to fail.
+      - name: Send it to the server
+        if: vars.DIFFRA_SERVER_URL != ''
+        env:
+          DIFFRA_SERVER_URL: ${{ vars.DIFFRA_SERVER_URL }}
+        run: diffra-connect send "$RUNNER_TEMP/diffra-result" --to diffra-server --host github || echo "::warning::Diffra could not send to the server."

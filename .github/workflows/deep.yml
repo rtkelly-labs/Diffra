@@ -504,6 +504,15 @@ jobs:
           EOF
           cat metadata/test-summary.json
 
+      # deep-report.yml records it. The name keeps it out of the summary, which reads deep-*.
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: coverage-report
+          path: temp/coverage.cobertura.xml
+          if-no-files-found: ignore
+
       - name: Upload test metadata
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

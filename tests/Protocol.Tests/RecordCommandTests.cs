@@ -117,6 +117,12 @@ public static class RecordCommandTests
 
     private static void ExitsTwoWithoutAUsableContext()
     {
+        // Everything that is missing is named at once.
+        using var bare = new Run();
+        var (code, _, error) = RunCli(bare.Directory, new Dictionary<string, string>(), "record", "--name", "ratio", "--value", "1");
+        Equal(2, code);
+        Equal(true, error.Contains("record needs a project: give --project or set DIFFRA_PROJECT, and a commit: give --commit or set DIFFRA_COMMIT, and a job: give --job or set DIFFRA_JOB. The commit is not read from the checkout.", StringComparison.Ordinal));
+
         string[][] cases =
         [
             ["--value", "1"],
@@ -207,7 +213,10 @@ public static class RecordCommandTests
         Equal("Other App", entry.Project);
         Equal(true, Problems(entry).Contains("The root file declares no project 'Other App'."));
 
+        // A repository of its own: this one has a root file, which would be found.
         using var noRootFile = new Run();
+        noRootFile.MakeRepository();
+        File.Delete(noRootFile.RootFilePath);
         Equal(0, noRootFile.Record(withRootFile: false, "--name", "ratio", "--value", "1").ExitCode);
         Equal(true, Problems(Single(noRootFile.Entries()))[0].StartsWith("No root file was given", StringComparison.Ordinal));
 

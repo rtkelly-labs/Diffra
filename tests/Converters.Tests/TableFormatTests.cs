@@ -287,6 +287,17 @@ public static class TableFormatTests
         Check.Equal("1", source.FormatVersion);
         folder.Write("src/b/y.cs", "// b\n");
         Check.True(ConverterRegistry.Find(DatasetCatalog.Table, "lines")!.Read(folder.Root, "src/**", new ConverterContext()).Sources[0].Sha256 != source.Sha256, "the digest covers what the files hold");
+
+        // What is excluded is not even looked at, so a link in it is no reason to reject the rest.
+        folder.Write("src/node_modules/z.js", "z\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.CreateSymbolicLink(Path.Combine(folder.Root, "src/node_modules/link.js"), "z.js");
+        }
+
+        var rest = new Reading(ConverterRegistry.Find(DatasetCatalog.Table, "lines")!.Read(folder.Root, "**/*", new ConverterContext { Options = new Dictionary<string, string> { ["exclude"] = "**/node_modules/**, **/y.cs", ["depth"] = "2" } }));
+        Check.Equal("src/a:C#", string.Join('|', rest.Keys("code")));
+        Check.Contains("braces stand for themselves", new Reading(ConverterRegistry.Find(DatasetCatalog.Table, "lines")!.Read(folder.Root, "{src}/*", new ConverterContext())).Problem);
     }
 
     private static Reading Files(string type, string converter, string options, params (string, byte[])[] files) => new(ConverterRegistry.Find(type, converter)!.Convert(

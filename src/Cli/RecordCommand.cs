@@ -212,27 +212,38 @@ internal static partial class RecordCommand
         }
 
         var project = First(given, "project") ?? Environment("DIFFRA_PROJECT");
+        var missing = new List<string>();
+        foreach (var (name, variable) in new[] { ("project", "DIFFRA_PROJECT"), ("commit", "DIFFRA_COMMIT"), ("job", "DIFFRA_JOB") })
+        {
+            if (First(given, name) is null && Environment(variable) is null)
+            {
+                missing.Add($"a {name}: give --{name} or set {variable}");
+            }
+        }
+
+        if (missing.Count > 0)
+        {
+            failure = $"record needs {string.Join(", and ", missing)}.{(missing.Exists(one => one.StartsWith("a commit", StringComparison.Ordinal)) ? " The commit is not read from the checkout." : string.Empty)}";
+            return false;
+        }
+
         if (string.IsNullOrEmpty(project) || Length(project) > MaximumGiven)
         {
-            failure = project is null ? "record needs a project: give --project or set DIFFRA_PROJECT." : $"The project name must be 1 to {MaximumGiven} characters.";
+            failure = $"The project name must be 1 to {MaximumGiven} characters.";
             return false;
         }
 
         var commit = First(given, "commit") ?? Environment("DIFFRA_COMMIT");
         if (commit is null || !CommitPattern().IsMatch(commit))
         {
-            failure = commit is null
-                ? "record needs a commit: give --commit or set DIFFRA_COMMIT. It is not read from the checkout."
-                : "The commit must be a full commit ID: 40 or 64 lower-case hexadecimal characters.";
+            failure = "The commit must be a full commit ID: 40 or 64 lower-case hexadecimal characters.";
             return false;
         }
 
         var job = First(given, "job") ?? Environment("DIFFRA_JOB");
         if (job is null || !IsTrimmed(job) || Length(job) > MaximumGiven)
         {
-            failure = job is null
-                ? "record needs a job name: give --job or set DIFFRA_JOB."
-                : $"The job name must be 1 to {MaximumGiven} characters, with no surrounding whitespace and no control characters.";
+            failure = $"The job name must be 1 to {MaximumGiven} characters, with no surrounding whitespace and no control characters.";
             return false;
         }
 

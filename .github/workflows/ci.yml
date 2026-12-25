@@ -80,28 +80,32 @@ jobs:
           echo "DIFFRA_VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Build solution
-        run: dotnet build Diffra.slnx --configuration Release
+        env:
+          DIFFRA_ANALYSIS: ${{ github.workspace }}/artifacts/analysis
+        run: |
+          mkdir -p "$DIFFRA_ANALYSIS"
+          dotnet build Diffra.slnx --configuration Release
 
       - name: Pack Pre-Release Diffra CLI Tool
         run: dotnet pack src/Cli/Diffra.Cli.csproj --configuration Release -o artifacts/package
 
       - name: Run protocol and integration test suite
-        run: dotnet run --project tests/Protocol.Tests/Protocol.Tests.csproj --configuration Release --no-build
+        run: dotnet run --project tests/Protocol.Tests/Protocol.Tests.csproj --configuration Release --no-build -- --junit artifacts/tests/protocol.xml
 
       - name: Run converter tests
-        run: dotnet run --project tests/Converters.Tests/Converters.Tests.csproj --configuration Release --no-build
+        run: dotnet run --project tests/Converters.Tests/Converters.Tests.csproj --configuration Release --no-build -- --junit artifacts/tests/converters.xml
 
       - name: Run engine tests
-        run: dotnet run --project tests/Engine.Tests/Engine.Tests.csproj --configuration Release --no-build
+        run: dotnet run --project tests/Engine.Tests/Engine.Tests.csproj --configuration Release --no-build -- --junit artifacts/tests/engine.xml
 
       - name: Run history and command tests
-        run: dotnet run --project tests/Cli.Tests/Cli.Tests.csproj --configuration Release --no-build
+        run: dotnet run --project tests/Cli.Tests/Cli.Tests.csproj --configuration Release --no-build -- --junit artifacts/tests/cli.xml
 
       - name: Run companion program tests
-        run: dotnet run --project tests/Connect.Tests/Connect.Tests.csproj --configuration Release --no-build
+        run: dotnet run --project tests/Connect.Tests/Connect.Tests.csproj --configuration Release --no-build -- --junit artifacts/tests/connect.xml
 
       - name: Run page tests
-        run: dotnet run --project tests/Web.Tests/Web.Tests.csproj --configuration Release --no-build
+        run: dotnet run --project tests/Web.Tests/Web.Tests.csproj --configuration Release --no-build -- --junit artifacts/tests/web.xml
 
       - name: Audit package vulnerabilities
         run: dotnet list package --vulnerable --include-transitive
@@ -146,6 +150,14 @@ jobs:
           name: diffra-cli-tool
           path: artifacts/package/*.nupkg
           if-no-files-found: error
+
+      # Diffra on itself (docs/dogfooding.md).
+      - name: Record tests, analysis, sizes, code and contracts
+        if: ${{ !cancelled() }}
+        uses: ./
+        with:
+          command: record
+          datasets: tests analysis package packageContents lines architecture packages schemas workflows
 
   schema-fixtures:
     name: schema-fixtures
@@ -426,10 +438,18 @@ jobs:
         run: npm run check
 
       - name: Test in the Workers runtime
-        run: npm test
+        run: npm test -- --reporter=default --reporter=junit --outputFile.junit=../artifacts/server-tests/server.xml
 
       - name: Build what would be deployed
         run: npm run build
+
+      # Diffra on itself (docs/dogfooding.md).
+      - name: Record the server's tests, packages, API and database
+        if: ${{ !cancelled() }}
+        uses: ./
+        with:
+          command: record
+          datasets: serverTests serverPackages serverApi serverDatabase
 
   web:
     name: web
@@ -465,7 +485,21 @@ jobs:
         run: npm run pages
 
       - name: Test them in Chrome, served by the server
-        run: npm run test:pages
+        run: >-
+          node --test --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=junit --test-reporter-destination=pages.xml e2e/pages.test.mjs
+
+      - name: Put the results where diffra.yml looks
+        if: ${{ !cancelled() }}
+        run: mkdir -p ../artifacts/page-tests && mv pages.xml ../artifacts/page-tests/
+
+      # Diffra on itself (docs/dogfooding.md).
+      - name: Record the pages' tests and size
+        if: ${{ !cancelled() }}
+        uses: ./
+        with:
+          command: record
+          datasets: pageTests pages
 
   container:
     name: container
@@ -493,7 +527,7 @@ jobs:
   build:
     name: build
     if: always()
-    needs: [lint, compile, schema-fixtures, jcs-differential, properties, regression-corpus, dogfood, container, server, web]
+    needs: [lint, compile, schema-fixtures, jcs-differential, properties, regression-corpus, dogfood, container, server, web, diffra]
     runs-on: ubuntu-latest
     steps:
       - name: Require every shallow-tier job to pass
@@ -540,6 +574,42 @@ jobs:
           dotnet run scripts/CiTiming.cs --
           --repo "$GITHUB_REPOSITORY" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
           --exclude-job ci-timing --workflow-file .github/workflows/ci.yml --summary "$GITHUB_STEP_SUMMARY"
+
+  # What this change does to Diffra, by Diffra built from the change itself. It reports and never blocks: only an
+  # error in Diffra fails it. It may comment, and cannot push.
+  diffra:
+    name: diffra
+    if: ${{ !cancelled() }}
+    needs: [compile, server, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Compare and report
+        uses: ./
+        with:
+          timing: ciTiming
+          history: "false"
+
+  diffra-store:
+    name: diffra-store
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.diffra.result == 'success' }}
+    needs: [diffra]
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/store-record.yml
+    with:
+      commit: ${{ github.sha }}
 
   record-baseline-collect:
     name: record-baseline-collect

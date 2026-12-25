@@ -31,7 +31,7 @@ public static class ArchGraphConverter
     public static readonly IReadOnlyList<string> SupportedFormats = [FormatJgfArch, FormatScip, FormatDepCruise, FormatGoList];
 
     /// <summary>Reads files matched by <paramref name="glob"/> under <paramref name="root"/> and emits a Diffra <c>diffra/arch-graph@1</c> entry.</summary>
-    public static ConverterResult Read(string root, string format, string glob, int? maximumKeys, IReadOnlyList<string>? layers = null)
+    public static ConverterResult Read(string root, string format, string glob, int? maximumKeys, IReadOnlyList<string>? layers = null, Func<ArchGraphDocument, ArchGraphDocument>? arrange = null)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(format);
@@ -132,11 +132,11 @@ public static class ArchGraphConverter
         }
 
         var merged = graphs.Count == 1 ? graphs[0] : MergeGraphs(graphs, layers);
-        return Finish(merged, sources, maximumKeys);
+        return Finish(arrange is null ? merged : arrange(merged), sources, maximumKeys);
     }
 
     /// <summary>Converts files already read, such as those dropped on a page.</summary>
-    internal static ConverterResult Convert(string format, IReadOnlyList<InputFile> files, ConverterContext context)
+    internal static ConverterResult Convert(string format, IReadOnlyList<InputFile> files, ConverterContext context, Func<ArchGraphDocument, ArchGraphDocument>? arrange = null)
     {
         var sources = files.Select(file => new ConverterSource(file.Path, format, System.Convert.ToHexStringLower(SHA256.HashData(file.Bytes)))).ToList();
         var graphs = new List<ArchGraphDocument>(files.Count);
@@ -152,10 +152,11 @@ public static class ArchGraphConverter
             }
         }
 
-        return Finish(graphs.Count == 1 ? graphs[0] : MergeGraphs(graphs, null), sources, context.MaximumKeys);
+        var merged = graphs.Count == 1 ? graphs[0] : MergeGraphs(graphs, null);
+        return Finish(arrange is null ? merged : arrange(merged), sources, context.MaximumKeys);
     }
 
-    private static ConverterResult Finish(ArchGraphDocument graph, List<ConverterSource> sources, int? maximumKeys)
+    internal static ConverterResult Finish(ArchGraphDocument graph, List<ConverterSource> sources, int? maximumKeys)
     {
         var (data, droppedNodes, droppedEdges) = ArchGraphJson.SerializeDatasetData(graph, maximumKeys);
         var truncated = new Dictionary<string, int>();

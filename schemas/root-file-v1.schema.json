@@ -2582,7 +2582,8 @@
                     "jgf-arch",
                     "scip",
                     "depcruise",
-                    "go-list"
+                    "go-list",
+                    "dotnet-projects"
                   ]
                 },
                 "maxProperties": 1

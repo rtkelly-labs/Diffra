@@ -2,6 +2,7 @@ using Diffra.Converters.Tests;
 using Diffra.Testing;
 
 var suite = new Suite("converters");
+ArchFormatTests.Add(suite);
 PlatformTests.Add(suite);
 TestResultFormatTests.Add(suite);
 FindingFormatTests.Add(suite);

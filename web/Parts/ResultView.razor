@@ -1,0 +1,139 @@
+@* One result: the verdict, the findings, what changed in each dataset, and the same as other files. *@
+@inject IJSRuntime Script
+
+<section class="verdict level-@Attention.Token(Result.Attention)">
+    <Heading Level="@HeadingLevel">@Attention.Label(Result.Attention): @TextReport.Headline(Result)</Heading>
+    @if (Result.Subject is { } subject)
+    {
+        <p class="subject">@subject</p>
+    }
+    <p>
+        @TextReport.Point(Result)@(" ")
+        @if (CommitHref is { } href)
+        {
+            <a href="@href" rel="noreferrer">@Result.Commit[..7]</a>
+        }
+        else
+        {
+            <code>@Result.Commit[..7]</code>
+        }
+        @if (Run is { } run)
+        {
+            <a href="@run" rel="noreferrer">CI run</a>
+        }
+    </p>
+</section>
+
+<dl class="stats">
+    @foreach (var (label, value) in Counts)
+    {
+        <div><dt>@label</dt><dd>@value.ToString("N0", CultureInfo.InvariantCulture)</dd></div>
+    }
+</dl>
+
+<FindingTable Title="Findings" Findings="Result.Findings" />
+
+<section>
+    <h2>What changed</h2>
+    @foreach (var dataset in Result.Datasets)
+    {
+        <details class="dataset" open="@(Result.Datasets.Count == 1)">
+            <summary>
+                <span class="name">@TextReport.Dataset(dataset)</span>
+                <span>@TextReport.State(dataset)</span>
+            </summary>
+            <p class="quiet">@Shapes.Title(dataset.Type) · project @dataset.Project · @(dataset.Rules is { } rules ? $"rules {rules}" : "no rules")</p>
+            @if (dataset.Reason is { } reason)
+            {
+                <p>@reason</p>
+            }
+            @foreach (var note in dataset.Notes)
+            {
+                <p>@note</p>
+            }
+            @foreach (var (field, count) in dataset.Truncated)
+            {
+                <p>@field: @TextReport.Count(count, "more key") left out by the limit on keys.</p>
+            }
+            @if (dataset.Totals.Count > 0)
+            {
+                <div class="scroll">
+                    <table>
+                        <thead><tr><th scope="col">Total</th><th scope="col">Change</th></tr></thead>
+                        <tbody>
+                            @foreach (var total in dataset.Totals)
+                            {
+                                <tr><th scope="row">@total.Field</th><td class="@total.Direction">@total.Summary @(total.Direction is "better" or "worse" ? $"({total.Direction})" : string.Empty)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (dataset.Changes.Count > 0)
+            {
+                <Pages Items="dataset.Changes" Text="@(change => $"{change.Field} {change.Key} {change.Part}")" Context="shown">
+                    <table>
+                        <thead><tr><th scope="col">Value</th><th scope="col">Change</th></tr></thead>
+                        <tbody>
+                            @foreach (var change in shown)
+                            {
+                                <tr><th scope="row">@Name(change)</th><td>@change.Summary</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </Pages>
+            }
+            @if (Data is not null)
+            {
+                @Data(dataset)
+            }
+        </details>
+    }
+</section>
+
+<FindingTable Title="Already there" Findings="Result.Existing" />
+
+<section>
+    <h2>As a file</h2>
+    <p class="actions">
+        @foreach (var format in ReportFormats.All)
+        {
+            <button @key="format.Name" title="@format.Description" @onclick="() => Save(format)">@format.File</button>
+        }
+    </p>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public DiffraResult Result { get; set; } = default!;
+
+    [Parameter]
+    public string? CommitHref { get; set; }
+
+    [Parameter]
+    public int HeadingLevel { get; set; } = 1;
+
+    /// <summary>What to show of a dataset's own data, below its changes.</summary>
+    [Parameter]
+    public RenderFragment<DatasetResult>? Data { get; set; }
+
+    private string? Run => Result.Run?.Url is { } url && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "https" ? url : null;
+
+    private IEnumerable<(string, int)> Counts =>
+    [
+        ("Fail", Result.Findings.Count(finding => finding.Status == "fail")),
+        ("Review", Result.Findings.Count(finding => finding.Status is "needs-review" or "inconclusive" or "changed")),
+        ("Warn", Result.Findings.Count(finding => finding.Status == "warn")),
+        ("Already there", Result.Existing.Count),
+        ("Datasets", Result.Datasets.Count),
+        ("Compared", Result.Compared),
+    ];
+
+    private static string Name(Change change) => string.Join(' ', new[] { change.Field == Definitions.CustomField ? null : change.Field, change.Key, change.Part }.Where(part => !string.IsNullOrEmpty(part)));
+
+    private async Task Save(Reports.ReportFormat format)
+    {
+        await using var module = await Script.InvokeAsync<IJSObjectReference>("import", "./diffra.js");
+        await module.InvokeVoidAsync("save", format.File, format.MediaType, format.Write(Result, new ReportOptions()));
+    }
+}

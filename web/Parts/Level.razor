@@ -1,0 +1,14 @@
+@* An attention level: always a word, and never only a colour. *@
+@if (Value is { } level)
+{
+    <span class="mark level-@Attention.Token(level)">@Attention.Label(level)</span>
+}
+else
+{
+    <span class="mark">Not compared yet</span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public AttentionLevel? Value { get; set; }
+}

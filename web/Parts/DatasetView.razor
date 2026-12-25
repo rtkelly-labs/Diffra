@@ -1,0 +1,77 @@
+@* A dataset's own values, in the picture that suits its type, and always as a table. *@
+@if (Type == DatasetCatalog.FlameGraph && After.Fields.TryGetValue("stacks", out var stacks))
+{
+    <FlameGraph After="Numbers(stacks)" Before="@(Before?.Fields.GetValueOrDefault("stacks") is { } earlier ? Numbers(earlier) : null)" />
+}
+else if (Type == DatasetCatalog.ArchGraph)
+{
+    <ModuleMap After="After" Before="Before" />
+}
+else
+{
+    @foreach (var (name, values) in After.Fields.Where(field => field.Value.Count > 0 && !field.Value.ContainsKey(string.Empty)))
+    {
+        var field = Definitions.Field(Fields, name, true);
+        var rows = Rows(field, values, Before?.Fields.GetValueOrDefault(name)).ToList();
+        var most = rows.Select(row => row.Size).Where(double.IsFinite).DefaultIfEmpty(0).Max();
+        <h3>@name</h3>
+        <Pages Items="rows" Text="row => row.Key" Context="shown">
+            <table>
+                <thead><tr><th scope="col">Name</th>@if (Before is not null) { <th scope="col">Before</th> }<th scope="col">Value</th>@if (most > 0) { <th scope="col" class="bar">Compared with the largest</th> }</tr></thead>
+                <tbody>
+                    @foreach (var row in shown)
+                    {
+                        <tr>
+                            <th scope="row">@row.Key</th>
+                            @if (Before is not null)
+                            {
+                                <td>@row.Before</td>
+                            }
+                            <td>@row.After</td>
+                            @if (most > 0)
+                            {
+                                <td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="@Plot.At(double.IsFinite(row.Size) ? row.Size / most * 100 : 0)" height="10" /></svg></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </Pages>
+    }
+}
+
+@code {
+    /// <summary>The dataset's type, such as <c>diffra/size@1</c>.</summary>
+    [Parameter, EditorRequired]
+    public string Type { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public DatasetValues After { get; set; } = default!;
+
+    [Parameter]
+    public DatasetValues? Before { get; set; }
+
+    private IReadOnlyList<FieldDefinition> Fields => DatasetCatalog.Find(Type)?.Fields ?? [];
+
+    private sealed record Row(string Key, string Before, string After, double Size);
+
+    private static Dictionary<string, double> Numbers(IReadOnlyDictionary<string, Measure> values) => values.Where(pair => pair.Value.Number is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Number!.Value.ToDouble(), StringComparer.Ordinal);
+
+    // The largest first where the values are numbers, and by name otherwise.
+    private static IEnumerable<Row> Rows(FieldDefinition field, IReadOnlyDictionary<string, Measure> after, IReadOnlyDictionary<string, Measure>? before) => after.Keys.Union(before?.Keys ?? [], StringComparer.Ordinal)
+        .Select(key => new Row(key, Text(field, before?.GetValueOrDefault(key)), Text(field, after.GetValueOrDefault(key)), Size(field, after.GetValueOrDefault(key))))
+        .OrderByDescending(row => double.IsFinite(row.Size) ? row.Size : -1).ThenBy(row => row.Key, StringComparer.Ordinal);
+
+    private static FieldDefinition? Leading(FieldDefinition field) => field.Parts?.FirstOrDefault(part => part.Numeric && part.Judged);
+
+    private static double Size(FieldDefinition field, Measure? value) => value is null ? double.NaN
+        : field.Numeric && value.Number is { } number ? number.ToDouble()
+        : Leading(field) is { } part ? Plot.Number(value.Parts.GetValueOrDefault(part.Name)) : double.NaN;
+
+    private static string Text(FieldDefinition field, Measure? value)
+    {
+        // A variant, such as a test's outcome, with the numbers that come with it.
+        var numbers = value?.Tag is null ? [] : (field.Parts ?? []).Where(part => part.Numeric).Select(part => (part, value.Part(part.Name))).Where(pair => pair.Item2 is not null).Select(pair => $"{pair.part.Name} {Show.Value(pair.Item2, pair.part)}");
+        return string.Join(", ", numbers.Prepend(Show.Value(value, field)));
+    }
+}

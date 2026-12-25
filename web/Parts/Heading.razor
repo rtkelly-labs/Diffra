@@ -1,0 +1,16 @@
+@if (Level == 1)
+{
+    <h1 tabindex="-1">@ChildContent</h1>
+}
+else
+{
+    <h2 class="large">@ChildContent</h2>
+}
+
+@code {
+    [Parameter]
+    public int Level { get; set; } = 1;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

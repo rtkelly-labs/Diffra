@@ -1,0 +1,36 @@
+@typeparam T
+@* A long list, in pages and with a filter, so that ten thousand tests do not become ten thousand rows. *@
+@if (Items.Count > Size)
+{
+    <div class="filter">
+        <label>Filter <input type="search" @bind="filter" @bind:event="oninput" @bind:after="() => page = 0" /></label>
+        <span aria-live="polite">@Position</span>
+        <button disabled="@(page == 0)" @onclick="() => page--">Previous</button>
+        <button disabled="@((page + 1) * Size >= found.Count)" @onclick="() => page++">Next</button>
+    </div>
+}
+<div class="scroll">@ChildContent([.. Found().Skip(page * Size).Take(Size)])</div>
+
+@code {
+    private const int Size = 50;
+
+    private string filter = string.Empty;
+    private int page;
+    private IReadOnlyList<T> found = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<T> Items { get; set; } = [];
+
+    /// <summary>The text of an item that the filter looks in.</summary>
+    [Parameter, EditorRequired]
+    public Func<T, string> Text { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment<IReadOnlyList<T>> ChildContent { get; set; } = default!;
+
+    private string Position => Found().Count == 0 ? "Nothing matches" : $"{(page * Size) + 1:N0} to {Math.Min(found.Count, (page + 1) * Size):N0} of {found.Count:N0}";
+
+    protected override void OnParametersSet() => page = Math.Min(page, Math.Max(0, (Found().Count - 1) / Size));
+
+    private IReadOnlyList<T> Found() => found = filter.Length == 0 ? Items : [.. Items.Where(item => Text(item).Contains(filter, StringComparison.OrdinalIgnoreCase))];
+}

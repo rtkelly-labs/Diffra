@@ -1,0 +1,87 @@
+@page "/"
+@inject Library Library
+@inject NavigationManager Navigation
+
+<PageTitle>Diffra</PageTitle>
+<h1 tabindex="-1">What did this change do?</h1>
+<p class="lead">Diffra compares what CI measures on each commit: tests, coverage, sizes, timings, dependencies and more. These pages show the results.</p>
+
+<section>
+    <h2>A public repository on GitHub</h2>
+    <form class="line" @onsubmit="Open">
+        <label for="repository">Repository</label>
+        <input id="repository" placeholder="owner/name" autocomplete="off" @bind="repository" />
+        <button>Open its history</button>
+    </form>
+    @if (problem is not null)
+    {
+        <p role="alert">@problem</p>
+    }
+    <p class="quiet">Reads the branch that Diffra keeps history on, straight from GitHub.</p>
+</section>
+
+@if (projects is not null)
+{
+    <section>
+        <h2>On this server</h2>
+        @if (projects.Count == 0)
+        {
+            <p>There is no project you may see yet.</p>
+        }
+        else
+        {
+            <Pages Items="projects" Text="project => project.Name" Context="shown">
+                <table>
+                    <thead><tr><th scope="col">Project</th><th scope="col">Last result</th><th scope="col">Seen by</th></tr></thead>
+                    <tbody>
+                        @foreach (var project in shown)
+                        {
+                            <tr><th scope="row"><a href="@($"p/{project.Provider}/{project.Name}")">@project.Name</a></th><td>@When.Of(project.Updated)</td><td>@(project.Public ? "everybody" : "those who can read it")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </Pages>
+        }
+    </section>
+}
+
+<section>
+    <h2>Without a repository</h2>
+    <ul>
+        <li><a href="demo">See an example project</a></li>
+        <li><a href="open">Open the files of a CI run</a>, which stay in your browser</li>
+        <li><a href="rules">Try rules</a> on an example</li>
+        <li><a href="convert">See what a converter reads</a> from a tool's output</li>
+    </ul>
+</section>
+
+@code {
+    private string repository = string.Empty;
+    private string? problem;
+    private IReadOnlyList<ServerProject>? projects;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            projects = await ServerSource.Projects(Library.Client);
+        }
+        catch (SourceException)
+        {
+            // These pages also work without a server.
+        }
+    }
+
+    private void Open()
+    {
+        var name = repository.Trim().Replace("https://github.com/", string.Empty, StringComparison.OrdinalIgnoreCase).Trim('/');
+        if (Library.Find("h", "github", name) is { View: "overview" })
+        {
+            Navigation.NavigateTo($"h/github/{name}");
+        }
+        else
+        {
+            problem = "Give the repository as owner/name.";
+        }
+    }
+}

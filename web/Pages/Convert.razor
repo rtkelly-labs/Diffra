@@ -1,0 +1,109 @@
+@page "/convert"
+
+<PageTitle>Convert · Diffra</PageTitle>
+<h1 tabindex="-1">See what a converter reads</h1>
+<p>Give a tool's output to one of the @ConverterRegistry.All.Count converters, as <code>diffra convert</code> does. The files stay in your browser.</p>
+
+<div class="line">
+    <label for="converter">Converter</label>
+    <select id="converter" @bind="chosen" @bind:after="Run">
+        @foreach (var group in ConverterRegistry.All.GroupBy(converter => converter.DatasetType).OrderBy(group => Shapes.Title(group.Key), StringComparer.Ordinal))
+        {
+            <optgroup label="@Shapes.Title(group.Key)">
+                @foreach (var converter in group.OrderBy(converter => converter.Name, StringComparer.Ordinal))
+                {
+                    <option value="@converter.Name">@converter.Name</option>
+                }
+            </optgroup>
+        }
+    </select>
+    <span class="quiet">@Converter.Reads</span>
+</div>
+<div class="drop">
+    <label for="source">Choose files, or drop them here</label>
+    <InputFile id="source" multiple OnChange="Read" />
+</div>
+<p><label for="text">Or paste the text of one</label></p>
+<textarea id="text" class="code" rows="8" spellcheck="false" @bind="text" @bind:event="oninput" @bind:after="Paste"></textarea>
+
+<div aria-live="polite">
+    @foreach (var problem in problems)
+    {
+        <Notice Title="@problem" />
+    }
+</div>
+@if (view is not null)
+{
+    <section>
+        <h2>What Diffra records</h2>
+        <dl class="stats">
+            @foreach (var (name, values) in view.Fields)
+            {
+                @if (values.TryGetValue(string.Empty, out var single))
+                {
+                    <div><dt>@name</dt><dd>@Show.Value(single, Definitions.Field(DatasetCatalog.Find(Converter.DatasetType)?.Fields ?? [], name, false))</dd></div>
+                }
+            }
+        </dl>
+        <DatasetView Type="@Converter.DatasetType" After="view" />
+        <details><summary>As JSON</summary><pre class="code">@json</pre></details>
+    </section>
+}
+
+@code {
+    private const int Shown = 200_000;
+
+    private string chosen = "junit";
+    private string text = string.Empty;
+    private List<InputFile> files = [];
+    private IReadOnlyList<string> problems = [];
+    private DatasetValues? view;
+    private string? json;
+
+    // JUnit's XML is read for test results by one converter of that name, and names are otherwise unique by type.
+    private FormatConverter Converter => ConverterRegistry.All.First(converter => converter.Name == chosen);
+
+    private sealed record InputFile(string Name, byte[] Bytes);
+
+    private async Task Read(InputFileChangeEventArgs given)
+    {
+        files = [];
+        foreach (var file in given.GetMultipleFiles(200))
+        {
+            if (file.Size > Workbench.MaximumBytes)
+            {
+                (files, problems, view) = ([], [$"{file.Name} is larger than {Workbench.MaximumBytes / 1024 / 1024} MiB."], null);
+                return;
+            }
+
+            using var copy = new MemoryStream();
+            await file.OpenReadStream(Workbench.MaximumBytes).CopyToAsync(copy);
+            files.Add(new InputFile(file.Name, copy.ToArray()));
+        }
+
+        Run();
+    }
+
+    private void Paste()
+    {
+        files = text.Length == 0 ? [] : [new InputFile("pasted", System.Text.Encoding.UTF8.GetBytes(text))];
+        Run();
+    }
+
+    private void Run()
+    {
+        (problems, view, json) = ([], null, null);
+        if (files.Count == 0)
+        {
+            return;
+        }
+
+        var result = Converter.Convert([.. files.Select(file => new Converters.InputFile(file.Name, file.Bytes))], new ConverterContext { Yaml = RootFile.YamlJson.Convert, Columns = Converter.DefaultColumns.Count == 0 ? null : Converter.DefaultColumns });
+        problems = [.. result.Problems, .. result.Notes];
+        if (result.Data is { } data)
+        {
+            view = Samples.View(data);
+            json = Samples.Indented(data, Shown);
+        }
+    }
+}

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The pages without a browser: their sources of data, and their parts written as HTML. server/e2e has the browser. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Diffra.Web.Tests</AssemblyName>
+    <RootNamespace>Diffra.Web.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1515;CA1707;CA1822;CA2007</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Harness/Suite.cs" Link="Harness/Suite.cs" />
+    <ProjectReference Include="../../web/Diffra.Web.csproj" />
+  </ItemGroup>
+</Project>

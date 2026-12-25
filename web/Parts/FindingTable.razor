@@ -1,0 +1,31 @@
+@if (Findings.Count > 0)
+{
+    <section>
+        <h2>@Title</h2>
+        <Pages Items="@([.. FindingGroup.Of(Findings).SelectMany(group => group.Findings)])" Text="@(finding => $"{finding.Status} {TextReport.Name(finding)} {finding.Summary}")" Context="shown">
+            <table>
+                <thead><tr><th scope="col">Status</th><th scope="col">What</th><th scope="col">Change</th><th scope="col">History</th><th scope="col">Rule</th></tr></thead>
+                <tbody>
+                    @foreach (var finding in shown)
+                    {
+                        <tr>
+                            <td><span class="mark @finding.Status">@finding.Status.Replace('-', ' ')</span></td>
+                            <th scope="row">@TextReport.Name(finding)@if (finding.Detail is { } detail) { <small>@detail</small> }</th>
+                            <td>@finding.Summary</td>
+                            <td><Sparkline Values="@([.. finding.History.Select(point => point.Value)])" /></td>
+                            <td>@finding.Rule</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </Pages>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Finding> Findings { get; set; } = [];
+}

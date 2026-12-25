@@ -1,0 +1,77 @@
+@* A flame graph, coloured by how each frame's share changed when there is a commit to compare with. *@
+@if (root is { After: > 0 })
+{
+    <div class="flame">
+        <p>
+            @if (focus != root)
+            {
+                <button @onclick="() => focus = root">Show all</button>
+            }
+            <strong>@Label(focus)</strong>
+        </p>
+        <svg width="100%" height="@(focus.Depth * Row)" role="group" aria-label="Flame graph. Choose a frame to look closer.">
+            @foreach (var (frame, left, width, row) in focus.Layout())
+            {
+                <svg @key="frame" x="@Plot.At(left * 100)%" y="@(row * Row)" width="@Plot.At(width * 100)%" height="@(Row - 1)" class="frame @Tone(frame)" role="button" tabindex="0" aria-label="@Label(frame)"
+                     @onclick="() => focus = frame" @onkeydown="press => Press(press, frame)">
+                    <title>@Label(frame)</title>
+                    <rect width="100%" height="100%" />
+                    <text x="4" y="14">@frame.Name</text>
+                </svg>
+            }
+        </svg>
+        @if (Before is not null)
+        {
+            <p class="legend"><span class="less">Smaller share than before</span><span class="same">About the same</span><span class="more">Larger share</span></p>
+        }
+        <Pages Items="table" Text="frame => frame.Name" Context="shown">
+            <table>
+                <thead><tr><th scope="col">Frame, with what it calls</th>@if (Before is not null) { <th scope="col">Before</th> }<th scope="col">Share of samples</th></tr></thead>
+                <tbody>
+                    @foreach (var frame in shown)
+                    {
+                        <tr><th scope="row">@Where(frame)</th>@if (Before is not null) { <td>@Percent(frame.Before)</td> }<td>@Percent(frame.After)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </Pages>
+    </div>
+}
+
+@code {
+    private const int Row = 20;
+
+    private Frame root = Frame.Of(null, new Dictionary<string, double>());
+    private Frame focus = Frame.Of(null, new Dictionary<string, double>());
+    private IReadOnlyList<Frame> table = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<string, double> After { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyDictionary<string, double>? Before { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        root = focus = Frame.Of(Before, After);
+        table = [.. All(root).Skip(1).OrderByDescending(frame => Before is null ? frame.After : Math.Abs(frame.After - frame.Before)).ThenBy(Where, StringComparer.Ordinal)];
+    }
+
+    private static IEnumerable<Frame> All(Frame frame) => frame.Children.SelectMany(All).Prepend(frame);
+
+    private static string Where(Frame frame) => frame.Parent?.Parent is null ? frame.Name : $"{Where(frame.Parent)} › {frame.Name}";
+
+    private static string Percent(double share) => (share * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+
+    private string Label(Frame frame) => Before is null ? $"{frame.Name}: {Percent(frame.After)}" : $"{frame.Name}: {Percent(frame.Before)} → {Percent(frame.After)}";
+
+    private string Tone(Frame frame) => Before is null || Math.Abs(frame.After - frame.Before) < 0.01 ? "same" : (frame.After > frame.Before ? "more" : "less") + (Math.Abs(frame.After - frame.Before) >= 0.05 ? " strong" : string.Empty);
+
+    private void Press(KeyboardEventArgs press, Frame frame)
+    {
+        if (press.Key is "Enter" or " ")
+        {
+            focus = frame;
+        }
+    }
+}

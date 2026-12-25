@@ -1,0 +1,12 @@
+<div class="notice" role="status">
+    <strong>@Title</strong>
+    <div>@ChildContent</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

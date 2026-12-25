@@ -1,6 +1,6 @@
 name: deploy-server
 
-# Deploys server/ to the Cloudflare account that the repository's settings name (docs/server.md#set-up). It does
+# Deploys server/, with the pages of web/, to the Cloudflare account that the repository's settings name (docs/server.md#set-up). It does
 # nothing where they are not set, as in a fork.
 on:
   workflow_dispatch:
@@ -32,6 +32,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          global-json-file: global.json
+
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -42,6 +47,9 @@ jobs:
 
       - name: Test
         run: npm run check && npm test
+
+      - name: Publish the pages
+        run: npm run pages
 
       - name: Name the database
         env:

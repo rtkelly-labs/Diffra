@@ -1,0 +1,108 @@
+@* Modules in rows by layer, with the dependencies between them. What the change added or removed stands out. *@
+@if (places.Count is > 0 and <= Most)
+{
+    <svg class="map" viewBox="0 0 @width @height" role="img" aria-label="@($"{places.Count} modules and {links.Count} dependencies. The table below has the same.")">
+        @foreach (var (name, y) in rows)
+        {
+            <g><text class="layer" x="4" y="@y">@name</text></g>
+        }
+        @foreach (var link in links.Where(link => places.ContainsKey(link.From) && places.ContainsKey(link.To)))
+        {
+            var (from, to) = (places[link.From], places[link.To]);
+            <path class="link @link.State @(link.Wrong ? "wrong" : string.Empty)" d="@Curve(from, to)"><title>@link.From → @link.To@(link.Wrong ? ", against the layers or in a cycle" : string.Empty)</title></path>
+        }
+        @foreach (var (name, place) in places)
+        {
+            <g><rect class="module" x="@place.X" y="@place.Y" width="@Box" height="26" /><text x="@(place.X + 8)" y="@(place.Y + 17)">@(name.Length > 20 ? "…" + name[^19..] : name)</text><title>@name</title></g>
+        }
+    </svg>
+    <p class="legend"><span class="added">Added</span><span class="removed">Removed</span><span class="wrong">Against the layers, or in a cycle</span></p>
+}
+<Pages Items="links" Text="@(link => $"{link.From} {link.To}")" Context="shown">
+    <table>
+        <thead><tr><th scope="col">Module</th><th scope="col">Uses</th><th scope="col">In this change</th><th scope="col">Layers</th></tr></thead>
+        <tbody>
+            @foreach (var link in shown)
+            {
+                <tr><th scope="row">@link.From</th><td>@link.To</td><td>@(link.State == "kept" ? string.Empty : link.State)</td><td>@(link.Wrong ? "against the layers, or in a cycle" : string.Empty)</td></tr>
+            }
+        </tbody>
+    </table>
+</Pages>
+
+@code {
+    private const int Most = 60;
+    private const int Box = 160;
+
+    private readonly Dictionary<string, (int X, int Y)> places = new(StringComparer.Ordinal);
+    private readonly List<(string Name, int Y)> rows = [];
+    private List<Link> links = [];
+    private int width;
+    private int height;
+
+    [Parameter, EditorRequired]
+    public DatasetValues After { get; set; } = default!;
+
+    [Parameter]
+    public DatasetValues? Before { get; set; }
+
+    private sealed record Link(string From, string To, string State, bool Wrong);
+
+    protected override void OnParametersSet()
+    {
+        var after = After.Fields.GetValueOrDefault("edges") ?? [];
+        var before = Before is null ? after : Before.Fields.GetValueOrDefault("edges") ?? [];
+        links =
+        [
+            .. after.Select(edge => Of(edge.Key, edge.Value, before.ContainsKey(edge.Key) ? "kept" : "added"))
+                .Concat(before.Where(edge => !after.ContainsKey(edge.Key)).Select(edge => Of(edge.Key, edge.Value, "removed")))
+                .OrderBy(link => link.State == "kept").ThenBy(link => link.From, StringComparer.Ordinal).ThenBy(link => link.To, StringComparer.Ordinal),
+        ];
+        Place();
+    }
+
+    private static Link Of(string key, Measure edge, string state)
+    {
+        var ends = key.Split("->", 2);
+        return new Link(edge.Parts.GetValueOrDefault("from") ?? ends[0], edge.Parts.GetValueOrDefault("to") ?? ends[^1], state, state != "removed" && (edge.Parts.GetValueOrDefault("layerRelation") == "up" || edge.Parts.GetValueOrDefault("cyclic") == "true"));
+    }
+
+    // Layers go in the order of who uses whom: the one most others are used from comes first.
+    private void Place()
+    {
+        places.Clear();
+        rows.Clear();
+        var nodes = After.Fields.GetValueOrDefault("nodes") ?? [];
+        var layers = nodes.GroupBy(node => node.Value.Parts.GetValueOrDefault("layer") ?? "modules", StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Select(node => node.Key).Order(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        var layerOf = layers.SelectMany(layer => layer.Value.Select(node => (node, layer.Key))).ToDictionary(pair => pair.node, pair => pair.Key, StringComparer.Ordinal);
+        int Weight(string layer) => links.Where(link => layerOf.GetValueOrDefault(link.From) != layerOf.GetValueOrDefault(link.To) && !link.Wrong).Sum(link => layerOf.GetValueOrDefault(link.From) == layer ? 1 : layerOf.GetValueOrDefault(link.To) == layer ? -1 : 0);
+        var y = 0;
+        foreach (var (layer, names) in layers.OrderByDescending(layer => Weight(layer.Key)).ThenBy(layer => layer.Key, StringComparer.Ordinal))
+        {
+            rows.Add((layer, y + 14));
+            foreach (var line in names.Chunk(5))
+            {
+                for (var index = 0; index < line.Length; index++)
+                {
+                    places[line[index]] = (4 + (index * (Box + 24)), y + 22);
+                }
+
+                y += 44;
+            }
+
+            y += 56;
+        }
+
+        height = Math.Max(1, y - 20);
+        width = Math.Max(1, layers.Count == 0 ? 1 : (Math.Min(5, layers.Max(layer => layer.Value.Count)) * (Box + 24)) + 8);
+    }
+
+    private static string Curve((int X, int Y) from, (int X, int Y) to)
+    {
+        // A link up the page leaves from the top, so that it can be told from the one coming down.
+        var down = to.Y >= from.Y;
+        var (x1, y1, x2, y2) = (from.X + (down ? 60 : 100), down ? from.Y + 26 : from.Y, to.X + (down ? 60 : 100), down ? to.Y : to.Y + 26);
+        var middle = (y1 + y2) / 2;
+        return $"M{x1} {y1}C{x1} {middle} {x2} {middle} {x2} {y2}";
+    }
+}

@@ -1,7 +1,7 @@
 # The server
 
 `server/` keeps the records and results of many repositories, answers questions about them over HTTP and MCP,
-and can serve pages beside them. It is optional: `diffra` works without it and never calls it, and one repository
+and serves the [pages](web.md). It is optional: `diffra` works without it and never calls it, and one repository
 is served as well by its [history branch](history.md).
 
 It runs on Cloudflare Workers, with D1 for what is searched and R2 for the documents. It has no runtime
@@ -9,10 +9,11 @@ dependencies.
 
 ## Set up
 
-You need a Cloudflare account. In `server/`:
+You need a Cloudflare account, and the .NET SDK for the pages. In `server/`:
 
 ```bash
 npm ci
+npm run pages                        # builds web/; leave it out for a server without pages
 npx wrangler d1 create diffra        # put the id it prints in wrangler.jsonc
 npx wrangler r2 bucket create diffra
 npx wrangler d1 migrations apply diffra --remote

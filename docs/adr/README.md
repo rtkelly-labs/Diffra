@@ -19,7 +19,7 @@ table says what exists today.
 | [0009](0009-dependencies-and-extensions.md) | Dependencies and extensions |
 | [0011](0011-inventories-and-contracts.md) | Inventories and contracts as dataset types (proposed) |
 | [0012](0012-one-companion-for-every-host.md) | One companion program for every host (proposed) |
-| [0013](0013-an-optional-server-and-pages.md) | An optional server (proposed) |
+| [0013](0013-an-optional-server-and-pages.md) | An optional server and its pages (proposed) |
 
 The terms used here (dataset, project, record, bundle, history, comparison, rule, finding,
 attention level) are defined in the [glossary](../glossary.md).

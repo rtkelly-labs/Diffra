@@ -1,0 +1,79 @@
+@* One value over commits. One series and one axis, so it needs no legend and no colour with a meaning. *@
+<figure class="trend">
+    <figcaption>
+        <span class="name">@Line.Name</span>
+        <strong>@Show.Value(Measure.Of(Shown.Value), Line.Field)</strong>
+        <span class="quiet">@Shown.Commit[..7]@(Shown.Subject is { } subject ? $" {subject}" : string.Empty)</span>
+    </figcaption>
+    @if (values.Count > 1)
+    {
+        <svg viewBox="0 0 @Width @Height" role="img" aria-label="@Description" @onmouseleave="() => active = null">
+            <line class="grid" x1="0" x2="@Width" y1="@Margin" y2="@Margin" />
+            <line class="grid" x1="0" x2="@Width" y1="@(Height - Margin)" y2="@(Height - Margin)" />
+            <path class="line" d="@Plot.Path(values, Width, Height, Margin)" />
+            @if (active is { } chosen)
+            {
+                var (x, y) = Plot.Point(values, chosen, Width, Height, Margin);
+                <line class="cross" x1="@Plot.At(x)" x2="@Plot.At(x)" y1="0" y2="@Height" />
+                <circle cx="@Plot.At(x)" cy="@Plot.At(y)" r="4" />
+            }
+            @for (var number = 0; number < values.Count; number++)
+            {
+                var index = number;
+                <a href="@Address(points[index].Commit)" aria-label="@Label(index)" @onfocus="() => active = index">
+                    <rect class="hit" x="@Plot.At((index - 0.5) * Step)" y="0" width="@Plot.At(Step)" height="@Height" @onmouseenter="() => active = index"><title>@Label(index)</title></rect>
+                </a>
+            }
+        </svg>
+        <div class="range"><span>@Show.Value(Measure.Of(Lowest), Line.Field) lowest</span><span>@Show.Value(Measure.Of(Highest), Line.Field) highest</span></div>
+        <details>
+            <summary>As a table</summary>
+            <div class="scroll">
+                <table>
+                    <thead><tr><th scope="col">Commit</th><th scope="col">Time</th><th scope="col">Value</th></tr></thead>
+                    <tbody>
+                        @foreach (var point in Enumerable.Reverse(points))
+                        {
+                            <tr><th scope="row"><a href="@Address(point.Commit)">@point.Commit[..7]</a> @point.Subject</th><td>@When.Of(point.Time)</td><td>@Show.Value(Measure.Of(point.Value), Line.Field)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</figure>
+
+@code {
+    private const double Width = 480;
+    private const double Height = 110;
+    private const double Margin = 8;
+
+    private List<TrendPoint> points = [];
+    private List<double> values = [];
+    private int? active;
+
+    [Parameter, EditorRequired]
+    public SeriesLine Line { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<string?, string> Address { get; set; } = default!;
+
+    private double Step => Width / (values.Count - 1);
+
+    private TrendPoint Shown => active is { } index && index < points.Count ? points[index] : points[^1];
+
+    private string Lowest => points[values.IndexOf(values.Min())].Value;
+
+    private string Highest => points[values.IndexOf(values.Max())].Value;
+
+    private string Description => $"{Line.Name} over {points.Count} commits, from {Show.Value(Measure.Of(points[0].Value), Line.Field)} to {Show.Value(Measure.Of(points[^1].Value), Line.Field)}";
+
+    protected override void OnParametersSet()
+    {
+        points = [.. Line.Points.Where(point => double.IsFinite(Plot.Number(point.Value)))];
+        values = [.. points.Select(point => Plot.Number(point.Value))];
+        active = null;
+    }
+
+    private string Label(int index) => $"{points[index].Commit[..7]}: {Show.Value(Measure.Of(points[index].Value), Line.Field)}";
+}

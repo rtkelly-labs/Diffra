@@ -1,0 +1,156 @@
+@page "/p/{Provider}/{*Path}"
+@page "/h/{Provider}/{*Path}"
+@page "/demo/{*Path}"
+@inject Library Library
+@inject NavigationManager Navigation
+
+@if (place is null)
+{
+    <NotFound />
+}
+else
+{
+    <PageTitle>@place.Source.Name · Diffra</PageTitle>
+    <nav class="crumbs" aria-label="Project">
+        <a href="@place.Source.Address()">@place.Source.Name</a>
+        <a href="@place.Source.Address("-/trends")" aria-current="@(place.View == "trends" ? "page" : null)">Trends</a>
+        <span class="quiet">from @place.Source.Origin</span>
+    </nav>
+    @if (problem is not null)
+    {
+        <h1 tabindex="-1">Nothing to show</h1>
+        <Notice Title="@problem" />
+    }
+    else if (loading)
+    {
+        <h1 tabindex="-1">@place.Source.Name</h1>
+        <p role="status">Reading…</p>
+    }
+    else if (place.View == "trends")
+    {
+        <h1 tabindex="-1">Trends</h1>
+        <p class="quiet">The totals of each dataset on the default branch. Choose a point to see its commit.</p>
+        <div class="filter"><label>Filter <input type="search" @bind="filter" @bind:event="oninput" /></label></div>
+        <div class="trends">
+            @foreach (var line in series.Where(line => line.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)).Take(200))
+            {
+                <TrendChart @key="line" Line="line" Address="place.Source.Address" />
+            }
+        </div>
+    }
+    else if (result is not null)
+    {
+        <ResultView @key="result" Result="result" CommitHref="@place.Source.CommitPage(result.Commit)">
+            <Data Context="dataset">
+                <DataLoader Dataset="dataset" Result="result" Records="place.Source.Records" />
+            </Data>
+        </ResultView>
+        @if (place.View == "overview")
+        {
+            <section>
+                <h2>Commits</h2>
+                <div class="scroll">
+                    <table>
+                        <thead><tr><th scope="col">Commit</th><th scope="col">Result</th><th scope="col">Recorded, UTC</th></tr></thead>
+                        <tbody>
+                            @foreach (var row in commits)
+                            {
+                                <tr><th scope="row"><a href="@place.Source.Address(row.Commit)"><code>@row.Commit[..7]</code> @row.Subject</a></th><td><Level Value="row.Attention" /></td><td>@When.Of(row.Time)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (next is not null)
+                {
+                    <p><button @onclick="More">Older commits</button></p>
+                }
+            </section>
+        }
+    }
+}
+
+@code {
+    private Place? place;
+    private string? address;
+    private bool loading;
+    private string? problem;
+    private string filter = string.Empty;
+    private DiffraResult? result;
+    private List<CommitRow> commits = [];
+    private string? next;
+    private IReadOnlyList<SeriesLine> series = [];
+
+    [Parameter]
+    public string? Provider { get; set; }
+
+    [Parameter]
+    public string? Path { get; set; }
+
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var current = Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0];
+        if (current == address)
+        {
+            return;
+        }
+
+        address = current;
+        place = Library.Find(current.Split('/', '?')[0], Provider ?? string.Empty, Path, Branch);
+        (problem, result, series, loading) = (null, null, [], place is not null);
+        if (place is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (place.View == "trends")
+            {
+                var found = await place.Source.Series();
+                if (address != current)
+                {
+                    return;
+                }
+
+                series = found;
+                problem = found.Count == 0 ? "No totals are recorded yet." : null;
+            }
+            else
+            {
+                var found = await place.Source.Result(place.Commit ?? "latest");
+                var list = place.View == "overview" ? await place.Source.Commits() : new CommitList([]);
+
+                // Somebody may have gone on to another page while this one was read.
+                if (address != current)
+                {
+                    return;
+                }
+
+                (result, commits, next) = (found, [.. list.Rows], list.Next);
+            }
+        }
+        catch (Exception exception) when (exception is SourceException or InvalidDataException)
+        {
+            problem = address == current ? exception.Message : problem;
+        }
+
+        loading = false;
+    }
+
+    private async Task More()
+    {
+        try
+        {
+            var list = await place!.Source.Commits(next);
+            commits.AddRange(list.Rows);
+            next = list.Next;
+        }
+        catch (SourceException exception)
+        {
+            problem = exception.Message;
+        }
+    }
+}

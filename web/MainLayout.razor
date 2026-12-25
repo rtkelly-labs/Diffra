@@ -1,0 +1,56 @@
+@inherits LayoutComponentBase
+@inject Library Library
+
+<a class="skip" href="@($"{Navigation.Uri.Split('#')[0]}#main")">Skip to the content</a>
+<header class="top">
+    <a class="brand" href="">diffra</a>
+    <nav aria-label="Pages">
+        <NavLink href="open">Open files</NavLink>
+        <NavLink href="rules">Try rules</NavLink>
+        <NavLink href="convert">Convert</NavLink>
+        <NavLink href="demo">Example</NavLink>
+    </nav>
+    @if (user is { CanSignIn: true })
+    {
+        <div class="account">
+            @if (user.Login is { } login)
+            {
+                <span>@login</span>
+                <form method="post" action="auth/logout"><button class="plain">Sign out</button></form>
+            }
+            else
+            {
+                <a href="@($"auth/login?to={Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri))}")" target="_top">Sign in</a>
+            }
+        </div>
+    }
+</header>
+<main id="main">
+    <ErrorBoundary @ref="boundary">
+        <ChildContent>@Body</ChildContent>
+        <ErrorContent><Notice Title="Something went wrong here">The page could not show this. Reload it to try again.</Notice></ErrorContent>
+    </ErrorBoundary>
+</main>
+<footer class="bottom"><a href="https://github.com/rtkelly-labs/Diffra">Diffra on GitHub</a></footer>
+
+@code {
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    private ErrorBoundary? boundary;
+    private ServerUser? user;
+
+    protected override void OnParametersSet() => boundary?.Recover();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            user = await ServerSource.User(Library.Client);
+        }
+        catch (SourceException)
+        {
+            // These pages also work without a server.
+        }
+    }
+}

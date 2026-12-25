@@ -1,4 +1,4 @@
-# 0013: An optional server
+# 0013: An optional server and its pages
 
 - Status: proposed
 - Date: 2026-12-25
@@ -20,12 +20,14 @@ are made.
 4. **Only a run on a history branch adds to the history.** Everything else is a candidate, and expires.
 5. **It answers who may read by asking the code host**, and a private repository looks like one that does not exist.
 6. **It runs on Cloudflare Workers** with D1 and R2, in the owner's own account.
+7. **The pages are Blazor WebAssembly**, so that they run the same engine, converters and reports as the CLI and cannot
+   disagree with it. A file opened in them stays in the browser.
 
 ## Consequences
 
 It is a second language in the repository, with its own tests and packages, and a service somebody has to run. If that
-is too much for 1.0, `server/` can move to its own repository: it shares only the schemas.
+is too much for 1.0, `server/` can move to its own repository: it shares only the schemas, and `web/` the engine.
 
 ## Current code
 
-`server/`, described in [The server](../server.md).
+`server/`, described in [The server](../server.md), and `web/`, in [The pages](../web.md).

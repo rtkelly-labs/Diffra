@@ -17,6 +17,10 @@
     <Project Path="tests/Cli.Tests/Cli.Tests.csproj" />
     <Project Path="tests/Engine.Tests/Engine.Tests.csproj" />
     <Project Path="tests/Protocol.Tests/Protocol.Tests.csproj" />
+    <Project Path="tests/Web.Tests/Web.Tests.csproj" />
     <Project Path="tests/regression/Diffra.Regression.csproj" />
+  </Folder>
+  <Folder Name="/web/">
+    <Project Path="web/Diffra.Web.csproj" />
   </Folder>
 </Solution>

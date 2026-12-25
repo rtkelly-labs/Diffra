@@ -104,6 +104,8 @@ The rest of this page is the direction. This is what is built:
 - **Agents and editors**: `diffra mcp` answers an agent on the same machine; editors complete the root file.
 - **A server**, optional, that keeps the records of many repositories on Cloudflare Workers. It has not been
   deployed yet.
+- **Pages** in Blazor WebAssembly, served by that server. They also open a result, try rules and convert files in
+  the browser, where nothing is uploaded.
 
 The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and
 Assessment documents, names from the first design; the [glossary](glossary.md) has the words that replace them.

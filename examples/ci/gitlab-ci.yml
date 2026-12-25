@@ -1,0 +1,41 @@
+default:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  before_script:
+    - dotnet tool install --global Diffra.Cli --prerelease
+    - dotnet tool install --global Diffra.Connect --prerelease
+    - export PATH="$PATH:$HOME/.dotnet/tools" DIFFRA_PROJECT=main DIFFRA_RUN_DIR="$CI_PROJECT_DIR/diffra-run"
+    - eval "$(diffra-connect env --format shell)"
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [test, report]
+
+test:
+  stage: test
+  script:
+    - dotnet test --logger trx --results-directory artifacts/test-results
+  after_script:
+    - export PATH="$PATH:$HOME/.dotnet/tools" DIFFRA_PROJECT=main DIFFRA_RUN_DIR="$CI_PROJECT_DIR/diffra-run"
+    - eval "$(diffra-connect env --format shell)"
+    - diffra record --name tests
+  artifacts:
+    when: always
+    paths: [diffra-run/entries/]
+
+# GITLAB_TOKEN is a masked CI/CD variable: a project access token with the api and write_repository scopes.
+diffra:
+  stage: report
+  when: always
+  script:
+    - diffra-connect fetch
+    - eval "$(diffra-connect env --format shell)"
+    - diffra compare --entries diffra-run/entries -o diffra-result
+    - diffra-connect comment diffra-result --link "$CI_JOB_URL/artifacts/browse/diffra-result"
+    - diffra-connect check diffra-result
+    - diffra-connect publish diffra-result/record.json
+  artifacts:
+    when: always
+    paths: [diffra-result/]

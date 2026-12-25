@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Diffra.Cli;
 using Diffra.Engine;
 using Diffra.History;
@@ -59,7 +58,7 @@ public sealed class Session(Variables variables, HttpClient client, TextWriter o
     public Git RemoteGit(string? codeHost, CiHost? host, string remote)
     {
         var address = Git.TryText("config", "--get", $"remote.{remote}.url");
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || uri.Scheme != "https" || HostList.FindCode(codeHost, host?.Name, address)?.GitCredential(Variables) is not { } credential)
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || uri.Scheme != "https" || HostList.FindCode(codeHost, host?.Name, address)?.GitAuthorization(Variables) is not { } credential)
         {
             return Git;
         }
@@ -73,7 +72,7 @@ public sealed class Session(Variables variables, HttpClient client, TextWriter o
                 ["GIT_CONFIG_KEY_0"] = key,
                 ["GIT_CONFIG_VALUE_0"] = string.Empty,
                 ["GIT_CONFIG_KEY_1"] = key,
-                ["GIT_CONFIG_VALUE_1"] = "Authorization: Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes($"{credential.User}:{credential.Password}")),
+                ["GIT_CONFIG_VALUE_1"] = "Authorization: " + credential,
             },
         };
     }

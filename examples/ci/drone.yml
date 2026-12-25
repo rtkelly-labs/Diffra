@@ -1,0 +1,32 @@
+kind: pipeline
+type: docker
+name: ci
+
+environment:
+  DIFFRA_PROJECT: main
+  DIFFRA_RUN_DIR: /drone/src/diffra-run
+  DOTNET_CLI_HOME: /drone/src/.home
+
+steps:
+  - name: test
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    commands:
+      - dotnet test --logger trx --results-directory artifacts/test-results
+
+  - name: diffra
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    environment:
+      GITHUB_TOKEN: { from_secret: github_token }
+    commands:
+      - dotnet tool install --global Diffra.Cli --prerelease
+      - dotnet tool install --global Diffra.Connect --prerelease
+      - export PATH="$PATH:/drone/src/.home/.dotnet/tools"
+      - eval "$(diffra-connect env --format shell)"
+      - diffra record --name tests
+      - diffra-connect fetch
+      - eval "$(diffra-connect env --format shell)"
+      - diffra compare -o diffra-result
+      - diffra-connect comment diffra-result
+      - diffra-connect check diffra-result
+      - diffra-connect publish diffra-result/record.json
+    when: { status: [success, failure] }

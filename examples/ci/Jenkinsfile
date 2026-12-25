@@ -1,0 +1,38 @@
+// A multibranch pipeline. The credential "code-host" is a token for wherever the repository is, here GitHub.
+pipeline {
+  agent { docker { image 'mcr.microsoft.com/dotnet/sdk:10.0' } }
+  environment {
+    HOME = "${WORKSPACE_TMP}"
+    PATH = "${WORKSPACE_TMP}/.dotnet/tools:${env.PATH}"
+    DIFFRA_PROJECT = 'main'
+    DIFFRA_RUN_DIR = "${WORKSPACE_TMP}/diffra"
+    DIFFRA_DEFAULT_BRANCH = 'main'
+  }
+  stages {
+    stage('install') {
+      steps {
+        sh 'dotnet tool install --global Diffra.Cli --prerelease'
+        sh 'dotnet tool install --global Diffra.Connect --prerelease'
+      }
+    }
+    stage('test') {
+      steps { sh 'dotnet test --logger trx --results-directory artifacts/test-results' }
+      post { always { sh 'eval "$(diffra-connect env --format shell)"; diffra record --name tests' } }
+    }
+  }
+  post {
+    always {
+      withCredentials([string(credentialsId: 'code-host', variable: 'GITHUB_TOKEN')]) {
+        sh '''
+          diffra-connect fetch
+          eval "$(diffra-connect env --format shell)"
+          diffra compare -o diffra-result
+          diffra-connect comment diffra-result
+          diffra-connect check diffra-result
+          diffra-connect publish diffra-result/record.json
+        '''
+      }
+      archiveArtifacts artifacts: 'diffra-result/**'
+    }
+  }
+}

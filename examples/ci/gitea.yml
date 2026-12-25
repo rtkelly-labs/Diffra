@@ -1,0 +1,27 @@
+on:
+  pull_request:
+  push: { branches: [main] }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/dotnet/sdk:10.0
+    env:
+      DIFFRA_PROJECT: main
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: dotnet test --logger trx --results-directory artifacts/test-results
+      - if: always()
+        run: |
+          dotnet tool install --global Diffra.Cli --prerelease
+          dotnet tool install --global Diffra.Connect --prerelease
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          eval "$(diffra-connect env --format shell)"
+          diffra record --name tests
+          diffra-connect fetch
+          eval "$(diffra-connect env --format shell)"
+          diffra compare -o diffra-result
+          diffra-connect comment diffra-result
+          diffra-connect check diffra-result
+          diffra-connect publish diffra-result/record.json

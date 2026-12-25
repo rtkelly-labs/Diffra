@@ -152,7 +152,7 @@ public sealed class GitHubPullRequests() : CodeHost("github")
 {
     public override IReadOnlyList<string> Tokens { get; } = ["GITHUB_TOKEN", "GH_TOKEN"];
 
-    public override (string User, string Password)? GitCredential(Variables variables) => variables?.Any([.. Tokens]) is { } token ? ("x-access-token", token) : null;
+    public override string? GitAuthorization(Variables variables) => BasicFor(variables, "x-access-token");
 
     public override async Task<string?> Comment(CiContext context, Variables variables, HttpClient client, string body, bool create)
     {

@@ -27,6 +27,9 @@ public static class Commands
         new("hosts", "hosts", "Lists the CI hosts and code hosts", Hosts),
     ];
 
+    /// <summary>The names of the commands, which documents and examples are checked against.</summary>
+    public static IReadOnlyList<string> Names => [.. All.Select(command => command.Name)];
+
     /// <summary>Runs one command and turns what goes wrong into a message and an exit code.</summary>
     public static async Task<int> Run(Session session, string[] args)
     {

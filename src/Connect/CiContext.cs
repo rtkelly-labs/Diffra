@@ -175,8 +175,14 @@ public abstract class CodeHost(string name)
     /// </summary>
     public abstract Task<string?> Comment(CiContext context, Variables variables, HttpClient client, string body, bool create);
 
-    /// <summary>The user name and password git sends to this host, or null to use what the clone is set up with.</summary>
-    public virtual (string User, string Password)? GitCredential(Variables variables) => null;
+    /// <summary>The Authorization header git sends to this host, or null to use what the clone is set up with.</summary>
+    public virtual string? GitAuthorization(Variables variables) => null;
+
+    protected string? BasicFor(Variables variables, string user)
+    {
+        ArgumentNullException.ThrowIfNull(variables);
+        return variables.Any([.. Tokens]) is { } token ? Api.BasicValue(user, token) : null;
+    }
 
     public abstract Task Check(CiContext context, Variables variables, HttpClient client, CheckState state, string title, string? link);
 

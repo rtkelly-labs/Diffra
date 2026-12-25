@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The comparison, its rules and the judging of noise, on records built in the tests. An executable suite, like Protocol.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Diffra.Engine.Tests</AssemblyName>
+    <RootNamespace>Diffra.Engine.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1515;CA1707;CA1822</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Harness/Suite.cs" Link="Harness/Suite.cs" />
+    <ProjectReference Include="../../src/Engine/Diffra.Engine.csproj" />
+    <ProjectReference Include="../../src/RootFile/Diffra.RootFile.csproj" />
+  </ItemGroup>
+</Project>

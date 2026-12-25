@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compares two commits' records and judges the changes. It reads no files, starts no process and
+    calls no network, so the same code runs in the CLI and in the browser.
+  -->
+  <PropertyGroup>
+    <AssemblyName>Diffra.Engine</AssemblyName>
+    <RootNamespace>Diffra.Engine</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Converters/Diffra.Converters.csproj" />
+    <ProjectReference Include="../Protocol/Diffra.Protocol.csproj" />
+    <ProjectReference Include="../RootFile/Diffra.RootFile.csproj" />
+  </ItemGroup>
+</Project>

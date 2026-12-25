@@ -1,0 +1,83 @@
+{
+  "schema": "https://diffra.net/schemas/result-v1.schema.json",
+  "commit": "0000000000000000000000000000000000000002",
+  "point": {
+    "kind": "merge-base",
+    "commit": "0000000000000000000000000000000000000001",
+    "distance": 0
+  },
+  "window": {
+    "commits": 1,
+    "recorded": 1,
+    "unreadable": 0
+  },
+  "subject": "a <b>",
+  "time": "2026-01-01T02:00:00+00:00",
+  "run": {
+    "provider": "github",
+    "id": "1",
+    "attempt": 1
+  },
+  "workflows": [
+    "default"
+  ],
+  "findings": [
+    {
+      "id": "3d03af6400ea",
+      "status": "warn",
+      "kind": "change",
+      "summary": "100 B → 87.9 KiB (+89,900%)",
+      "project": "main",
+      "dataset": "size",
+      "type": "diffra/size@1",
+      "dimensions": {},
+      "field": "files",
+      "key": "a",
+      "before": "100",
+      "after": "90000",
+      "relative": 89900,
+      "rule": "increase above 10% and 10 KiB",
+      "history": [],
+      "subject": "a"
+    }
+  ],
+  "existing": [],
+  "datasets": [
+    {
+      "project": "main",
+      "name": "size",
+      "type": "diffra/size@1",
+      "state": "compared",
+      "dimensions": {},
+      "rules": "recommended",
+      "added": 1,
+      "removed": 0,
+      "changed": 1,
+      "unchanged": 0,
+      "waiting": 0,
+      "totals": [],
+      "changes": [
+        {
+          "kind": "changed",
+          "field": "files",
+          "key": "a",
+          "before": "100",
+          "after": "90000",
+          "summary": "100 B → 87.9 KiB (+89,900%)",
+          "relative": 89900
+        },
+        {
+          "kind": "added",
+          "field": "files",
+          "key": "b",
+          "after": "1",
+          "summary": "added: 1 B"
+        }
+      ],
+      "truncated": {},
+      "notes": []
+    }
+  ],
+  "attention": "review",
+  "compared": 1
+}

@@ -52,9 +52,8 @@ changes other pull requests had made. Noisy values such as timings cannot be jud
 
 ## Current code
 
-`diff` takes an explicit Baseline reference and baseline Evidence. `GitBaselineResolver` exists
-as library code; the two-run promotion code has been removed. `scripts/RunDogfood.cs` compares with the merge base, or with
-the nearest recorded first-parent ancestor in a fixed window of 20 commits ending at the merge
-base, and states the distance and the commits in between. With no record in the window it
-reports that it cannot attribute the change. The window is not yet a setting. Keyed collection
-comparison exists in `KeyedCollectionComparator`.
+`src/Engine/` compares a record with an earlier one by the rules of decisions 2 to 7. Ten records are needed before
+a noisy value is judged. No command calls it yet.
+
+`GitBaselineResolver` and `KeyedCollectionComparator` are library code of the earlier design. `scripts/RunDogfood.cs`
+keeps its own copy of the rule for the package size gate.

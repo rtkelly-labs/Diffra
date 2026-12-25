@@ -288,7 +288,8 @@ public static partial class RecordEntries
         }
     }
 
-    internal static string IdentityOf(
+    /// <summary>A string that is equal for two entries exactly when their project, dataset, key and dimensions are.</summary>
+    public static string IdentityOf(
         string project,
         string dataset,
         string? key,

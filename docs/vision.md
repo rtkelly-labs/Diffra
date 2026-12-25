@@ -91,6 +91,8 @@ The rest of this page is the direction. This is what is built:
 - **Converters**: a registry of every type and format,
   for every dataset type, from test results to flame graphs. Parquet is a separate program.
   What a limit leaves out is counted and said.
+- **Comparison and rules**, as a library: what changed, what a rule says of it, and whether a noisy value moved
+  more than its history does.
 
 The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and
 Assessment documents, names from the first design; the [glossary](glossary.md) has the words that replace them.

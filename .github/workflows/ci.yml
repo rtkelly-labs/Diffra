@@ -91,6 +91,9 @@ jobs:
       - name: Run converter tests
         run: dotnet run --project tests/Converters.Tests/Converters.Tests.csproj --configuration Release --no-build
 
+      - name: Run engine tests
+        run: dotnet run --project tests/Engine.Tests/Engine.Tests.csproj --configuration Release --no-build
+
       - name: Audit package vulnerabilities
         run: dotnet list package --vulnerable --include-transitive
 
@@ -152,7 +155,8 @@ jobs:
         run: |
           $CHECK_JSONSCHEMA --check-metaschema schemas/project-v1.schema.json schemas/collection-v1.schema.json \
             $E/benchmarks/payload.schema.json $E/test-results/payload.schema.json schemas/root-file-v1.schema.json \
-            schemas/record-entry-v1.schema.json schemas/arch-graph-v1.schema.json
+            schemas/record-entry-v1.schema.json schemas/arch-graph-v1.schema.json \
+            schemas/ci-run-v1.schema.json schemas/record-v1.schema.json schemas/result-v1.schema.json
 
       - name: Validate the valid fixtures
         run: |
@@ -163,6 +167,8 @@ jobs:
           $CHECK_JSONSCHEMA --schemafile schemas/root-file-v1.schema.json $R/*.yml
           $CHECK_JSONSCHEMA --schemafile schemas/record-entry-v1.schema.json examples/record/*.json
           $CHECK_JSONSCHEMA --schemafile schemas/arch-graph-v1.schema.json examples/arch-graph/valid-*.json
+          $CHECK_JSONSCHEMA --schemafile schemas/record-v1.schema.json examples/result/record.json
+          $CHECK_JSONSCHEMA --schemafile schemas/result-v1.schema.json examples/result/result.json
 
       - name: Require every invalid fixture to fail validation
         run: |

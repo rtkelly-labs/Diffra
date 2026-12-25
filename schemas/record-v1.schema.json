@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://diffra.net/schemas/record-v1.schema.json",
+  "title": "Diffra commit record, version 1",
+  "description": "What one workflow recorded for one commit.",
+  "type": "object",
+  "required": [
+    "schema",
+    "commit",
+    "workflow",
+    "time",
+    "parents",
+    "findings",
+    "entries"
+  ],
+  "properties": {
+    "schema": {
+      "const": "https://diffra.net/schemas/record-v1.schema.json"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "workflow": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The workflow file that recorded it, or default."
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "parents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+      }
+    },
+    "subject": {
+      "type": "string"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "rootFile": {
+      "type": "string",
+      "description": "SHA-256 of the root file."
+    },
+    "tool": {
+      "type": "string",
+      "description": "The version of Diffra that wrote it."
+    },
+    "run": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "message"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "other-commit",
+              "conflict",
+              "status-conflict",
+              "value-and-data",
+              "not-collected",
+              "collection-failed",
+              "rejected"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "entries": {
+      "type": "array",
+      "description": "Merged record entries, each valid against record-entry-v1.schema.json.",
+      "items": {
+        "type": "object",
+        "required": [
+          "schema",
+          "project",
+          "dataset",
+          "commit",
+          "status"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

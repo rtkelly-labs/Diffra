@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://diffra.net/schemas/ci-run-v1.schema.json",
+  "title": "Diffra CI run file, version 1",
+  "description": "One CI run's jobs, in a form that does not depend on the CI host. The ci-run converter reads it.",
+  "type": "object",
+  "required": ["version", "jobs"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "provider": { "type": "string", "description": "The CI host, such as github." },
+    "run": { "type": "string", "description": "The run's id on that host." },
+    "url": { "type": "string" },
+    "attempt": { "type": "integer", "minimum": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "jobs": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "The job's id in the workflow. Every leg of a matrix has the same one. The name when absent." },
+          "name": { "type": "string", "minLength": 1, "description": "The name the CI host shows." },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "startedAt": { "type": "string", "format": "date-time" },
+          "completedAt": { "type": "string", "format": "date-time" },
+          "conclusion": { "type": "string", "description": "success, failure, cancelled, skipped, timed_out, neutral or action_required." },
+          "needs": { "type": "array", "items": { "type": "string" }, "description": "The ids of the jobs it waits for." }
+        }
+      }
+    }
+  }
+}

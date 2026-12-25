@@ -60,8 +60,10 @@ references, and they run under the CI build as it is compiled. The protocol libr
 references and holds the type definitions, not the readers.
 
 The Parquet converter is a separate .NET program built from this repository, `diffra-parquet`,
-with its own package and its own entry in `.config/package-references.json`. How `record` finds
-and runs it is not yet decided.
+with its own package and its own entry in `.config/package-references.json`. The proposal, which is
+built: `record` runs `diffra-parquet` from `PATH`, or the program `DIFFRA_PARQUET` names, writes the
+file to its standard input and reads rows as JSON from its standard output. It asks only for the
+columns the dataset declares. When the program is missing, the problem states how to install it.
 
 The OpenMetrics text format needs no library: its grammar is line-based and small. Its protobuf
 form would need one and is out of scope.
@@ -559,7 +561,7 @@ jobs API and the workflow file, as `scripts/CiTiming.cs` does today.
 
 | Converter | Format | Versions |
 | --- | --- | --- |
-| `ci-run` | The provider-neutral run file above (proposed) | 1 |
+| `ci-run` | The provider-neutral run file above (proposed), `schemas/ci-run-v1.schema.json` | 1 |
 
 ### Default fields
 
@@ -665,6 +667,9 @@ including annotations such as `_[k]`. The same stack on two lines is summed.
 | Converter | Format | Versions |
 | --- | --- | --- |
 | `collapsed` | Collapsed stacks: one stack per line, frames separated by `;`, then a space and a count | |
+| `speedscope` | speedscope JSON, sampled or evented. A weight that is not whole is kept in thousandths | |
+| `cpuprofile` | V8 CPU profiles, from `node --cpu-prof` or Chrome | |
+| `pprof` | pprof protobuf, plain or gzipped. The option `sample` picks a sample type by position; the last is the default | |
 
 Profilers that write this format, directly or through the FlameGraph collapse scripts, include
 `perf`, py-spy and async-profiler. The count is the last space-separated token, so a frame may
@@ -738,7 +743,9 @@ Safety limits follow the common rules (64 MiB per file, 256 MiB total, no symlin
 | `parquet` | `diffra/table@1` | Apache Parquet | `diffra-parquet` |
 | `files` | `diffra/size@1`, `diffra/files@1` | Any file | Core |
 | `ci-run` | `diffra/ci-timing@1` | The provider's run file | Core |
-| `collapsed` | `diffra/flamegraph@1` | Collapsed stacks | Core |
+| `collapsed`, `speedscope`, `cpuprofile`, `pprof` | `diffra/flamegraph@1` | Each tool's own | Core |
+| 14 lock file, SBOM and licence formats | `diffra/inventory@1` | [Each tool's own](inventory-and-contracts.md) | Core |
+| 11 API, schema, infrastructure and workflow formats | `diffra/contract@1` | [Each tool's own](inventory-and-contracts.md) | Core |
 | `jgf-arch` | `diffra/arch-graph@1` | JGF v2.1 + SCIP profile (`schemas/arch-graph-v1.schema.json`) | Core |
 | `scip` | `diffra/arch-graph@1` | SCIP binary Protobuf (`scip.proto`) | Core |
 | `depcruise` | `diffra/arch-graph@1` | `dependency-cruiser --output-type json` | Core |
@@ -759,8 +766,6 @@ also benchmarked in this repository on real input (see the [plan](../PLAN.md), s
   ([Recording a run](record.md#the-command-proposed)).
 - Whether the merge takes the union of keys from several jobs for keyed types, so that a dataset
   can be split across jobs without a dimension.
-- How `record` finds and runs the separate Parquet program, and how it reports that the program is
-  not installed.
 - Which job records CI timing, given that the collecting job is still running when it reads the
   run, and whether the collecting job's own time is measured.
 - Which published JUnit schemas the `junit` converter is tested against, and whether the TRX

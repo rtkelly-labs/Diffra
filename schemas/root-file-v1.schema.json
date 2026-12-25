@@ -2656,7 +2656,8 @@
                     "public-api",
                     "sql-schema",
                     "github-workflows",
-                    "codeowners"
+                    "codeowners",
+                    "dotenv"
                   ]
                 }
               },
@@ -2731,7 +2732,9 @@
                 "propertyNames": {
                   "enum": [
                     "collapsed",
-                    "speedscope"
+                    "speedscope",
+                    "cpuprofile",
+                    "pprof"
                   ]
                 }
               },
@@ -2772,8 +2775,13 @@
                     "spdx",
                     "npm-lock",
                     "pnpm-lock",
-                    "nuget-assets",
+                    "yarn-lock",
+                    "nuget-lock",
                     "cargo-lock",
+                    "poetry-lock",
+                    "uv-lock",
+                    "composer-lock",
+                    "gemfile-lock",
                     "go-mod",
                     "pip-requirements",
                     "licences"

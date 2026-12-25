@@ -10,6 +10,7 @@ differential testing. The [repository README](../README.md) has a runnable local
 | [CLI reference](cli.md) | Every command and option, the metrics payload, the rules file, and exit codes |
 | [Recording a run](record.md) | The `diffra record` command, the entries file each job writes, and how the collecting job merges them |
 | [Dataset types and converters](datasets.md) | What each standard dataset type holds, the converters that fill it, how it is compared and tested |
+| [Inventories and contracts](inventory-and-contracts.md) | What a project depends on, and what it promises to others: packages, APIs, schemas and settings |
 | [Protocol v1](protocol.md) | Document shapes, result states, and CLI flow |
 | [Trust and identity](trust-and-identity.md) | The hash rules and baseline roles the current code implements, and the removed promotion design |
 | [Publication](publication.md) | The route into `docs.ryankelly.dev` and its build dependencies |
@@ -51,7 +52,7 @@ built.
 | External command producers | Library | `ExternalCommandAdapter.cs`, `EvidenceDocumentBuilder.cs` | |
 | Root file: settings, datasets, named rule sets and projects | Schema, examples and a loader that checks cross-references; `diffra record` and `diffra merge` call the loader | `schemas/root-file-v1.schema.json`, `examples/root-file/`, `src/RootFile/` | [0002](adr/0002-project-file-and-datasets.md) |
 | `diffra record` and `diffra merge` | CLI | [`docs/record.md`](record.md), `schemas/record-entry-v1.schema.json`, `RecordCommand.cs`, `MergeCommand.cs`, `Recording.cs` | [0002](adr/0002-project-file-and-datasets.md) |
-| Standard dataset types and built-in converters | CLI for test results, findings, coverage, tables, sizes, files, line counts and module graphs; timing and flame graphs are planned | [`docs/datasets.md`](datasets.md), `src/Converters/` | [0002](adr/0002-project-file-and-datasets.md) |
+| Standard dataset types and built-in converters | CLI, for every decided type, and for package inventories and contracts. Parquet is a separate program | [`docs/datasets.md`](datasets.md), `src/Converters/` | [0002](adr/0002-project-file-and-datasets.md) |
 | Earlier project file, typed metrics and collection root | Project file superseded by the root file; collection root kept, with no replacement yet | `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json`, `examples/project-file/` | [0002](adr/0002-project-file-and-datasets.md) |
 | `baseline verify`, `baseline update`, promotion commands | Not planned: approval and promotion are not part of the open tool | | [0005](adr/0005-surface-do-not-enforce.md) |
 | Cross-version migrations | Not planned during alpha: unreadable records are skipped and counted | | [0004](adr/0004-records-integrity-and-storage.md) |

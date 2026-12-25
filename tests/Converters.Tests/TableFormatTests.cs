@@ -10,6 +10,49 @@ namespace Diffra.Converters.Tests;
 /// <summary>Every table, size and file format.</summary>
 public static class TableFormatTests
 {
+    private const string ParquetFile =
+        "UEFSMRUEFRQVGEwVBBUAEgAACiQBAAAAYQEAAABiFQYVChUKXBUEFQAVBBUQFQQVABIcAAAABAEBAwIVBBUgFSRMFQQVABIAABA8AAAAAAAA+D8AAAAAAAAAQBUGFQoVClwVBBUAFQQVEBUEFQASHAAAAAQCAQMC"
+        + "FQQVChUOTBUCFQASAAAFEAEAAAB4FQYVEBUQXBUEFQIVBBUQFQYVBBIcAAAABAADBwABAgAVBBUIFQxMFQIVABIAAAQMAAAE0hUGFQoVClwVBBUCFQQVEBUEFQASHAAAAAMBAQIAFQQVChUOTBUCFQASAAAFEAEA"
+        + "AABjFQYVChUKXBUCFQAVAhUQFQQVABIcAAAAAgEBAgAVBBUQFRRMFQIVABIAAAgcAAAAAAAACEAVBhUKFQpcFQIVABUCFRAVBBUAEhwAAAACAgECABUEFRQVGEwVBBUAEgAACiQBAAAAeQEAAAB6FQYVDhUOXBUE"
+        + "FQAVAhUQFQQVBBIcAAAAAwIEAwEDAhUEFQgVDEwVAhUAEgAABAwAAABkFQYVChUKXBUCFQAVAhUQFQQVABIcAAAAAgEBAgAVBBmMNQAYBnNjaGVtYRUIABUMJQIYBG5hbWUlAEwcAAAANQIYBHRpbWUVAgAVCiUC"
+        + "GARtZWFuADUCGAR0YWdzFQIVBkw8AAAANQQYBGxpc3QVAgAVDCUCGAdlbGVtZW50JQBMHAAAABUOFQgVAhgEY29zdCUKFQQVEixcFQQVEgAAABYGGSwZTCYAHBUMGTUABhAZGARuYW1lFQIWBBZqFm4mPCYIKSwV"
+        + "BBUAFQIAFQAVEBUCADwWBBkGGSYABAAAACYAHBUKGTUABhAZKAR0aW1lBG1lYW4VAhYEFnYWeia2ASZ2KSwVBBUAFQIAFQAVEBUCADwpBhk2AAAEAAAAJgAcFQwZNQAGEBk4BHRhZ3MEbGlzdAdlbGVtZW50FQIW"
+        + "BBZmFmommgIm8AEpLBUEFQAVAgAVABUQFQIAPBYCGSYEABlGAAIAAgAAACYAHBUOGTUABhAZGARjb3N0FQIWBBZeFmImggMm2gIpLBUEFQAVAgAVABUQFQIAPCkGGSYCAgAAABakAxYEJggWtAMAGUwmABwVDBk1"
+        + "AAYQGRgEbmFtZRUCFgIWYBZkJuYDJrwDKSwVBBUAFQIAFQAVEBUCADwWAhkGGSYAAgAAACYAHBUKGTUABhAZKAR0aW1lBG1lYW4VAhYCFmYWaibQBCagBCksFQQVABUCABUAFRAVAgA8KQYZNgAAAgAAACYAHBUM"
+        + "GTUABhAZOAR0YWdzBGxpc3QHZWxlbWVudBUCFgQWbhZyJr4FJooFKSwVBBUAFQIAFQAVEBUCADwWBBkmAgIZRgAAAAQAAAAmABwVDhk1AAYQGRgEY29zdBUCFgIWXhZiJqQGJvwFKSwVBBUAFQIAFQAVEBUCADwp"
+        + "BhkmAAIAAAAWkgMWAia8AxaiAwAoIHBhcnF1ZXQtY3BwLWFycm93IHZlcnNpb24gMjcuMC4wGUwcAAAcAAAcAAAcAAAAzgIAAFBBUjE=";
+
+    private static void Parquet()
+    {
+        // Written with pyarrow 27: a struct, a list, nulls and a decimal, in two row groups with Snappy.
+        var file = Convert.FromBase64String(ParquetFile);
+        byte[] Rows(byte[] bytes, IReadOnlyList<string> columns)
+        {
+            using var output = new MemoryStream();
+            Diffra.Parquet.ParquetRows.WriteAsync(new MemoryStream(bytes), output, columns).GetAwaiter().GetResult();
+            return output.ToArray();
+        }
+
+        var context = new ConverterContext
+        {
+            Parquet = Rows,
+            Options = new Dictionary<string, string> { ["key"] = "name" },
+            Columns =
+            [
+                new ColumnDefinition("mean", "time.mean", MeasureKind.Decimal, null, BetterDirection.None),
+                new ColumnDefinition("cost", "cost", MeasureKind.Decimal, null, BetterDirection.None),
+            ],
+        };
+        var read = new Reading(ConverterRegistry.Find(DatasetCatalog.Table, "parquet")!.Convert([new InputFile("a.parquet", file)], context));
+        Check.Equal("1.5", read["mean/a"]);
+        Check.Equal("12.34", read["cost/a"]);
+        Check.Equal(null, read["cost/b"], "a null has no value");
+        Check.Equal("3", read["mean/c"], "the second row group");
+        var other = ConverterRegistry.Find(DatasetCatalog.Table, "parquet")!;
+        Check.Contains("not a Parquet file", new Reading(other.Convert([new InputFile("a", [1])], context)).Problem);
+        Check.Contains("need the program diffra-parquet", new Reading(other.Convert([new InputFile("a", file)], new ConverterContext { Options = context.Options, Columns = context.Columns })).Problem);
+    }
+
     private static Reading Read(string converter, params string[] texts) => Reading.Of(DatasetCatalog.Table, converter, texts);
 
     private static Reading With(string converter, string options, IReadOnlyList<ColumnDefinition>? columns, params string[] texts) => Reading.Of(
@@ -24,6 +67,7 @@ public static class TableFormatTests
     {
         ArgumentNullException.ThrowIfNull(suite);
         suite.Group("Tables")
+            .Test("parquet reads named columns, nested ones and nulls", Parquet)
             .Test("benchmarkdotnet keeps fractions of a nanosecond and tells jobs apart", BenchmarkDotNet)
             .Test("hyperfine", Hyperfine)
             .Test("google-benchmark takes the median of repetitions", GoogleBenchmark)

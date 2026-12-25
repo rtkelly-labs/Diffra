@@ -11,5 +11,6 @@
     <Compile Include="../Harness/Suite.cs" Link="Harness/Suite.cs" />
     <ProjectReference Include="../../src/Converters/Diffra.Converters.csproj" />
     <ProjectReference Include="../../src/RootFile/Diffra.RootFile.csproj" />
+    <ProjectReference Include="../../src/Parquet/Diffra.Parquet.csproj" />
   </ItemGroup>
 </Project>

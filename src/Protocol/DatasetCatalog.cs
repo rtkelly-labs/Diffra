@@ -141,6 +141,10 @@ public static class DatasetCatalog
             new("pathExecution", MeasureKind.Duration, Better: Lower, Noisy: true),
             new("wait", MeasureKind.Duration, Better: Lower, Noisy: true, Judged: false),
             new("queue", MeasureKind.Duration, Better: Lower, Noisy: true, Judged: false),
+            new("path", MeasureKind.Text, Judged: false),
+            new("attempt", MeasureKind.Count, Unit: "attempts", Judged: false),
+            new("earlierAttempts", MeasureKind.Count, Unit: "attempts", Judged: false),
+            new("complete", MeasureKind.Text, Judged: false),
             new("jobs", MeasureKind.Record, Keyed: true, Parts:
             [
                 new("execution", MeasureKind.Duration, Better: Lower, Noisy: true),
@@ -179,6 +183,7 @@ public static class DatasetCatalog
         new(Contract, "Contract", "The elements of an API, schema or plan, and what changing each one means.",
         [
             new("elements", MeasureKind.Record, Keyed: true, Parts: [new("shape", MeasureKind.Text)]),
+            new("byKind", MeasureKind.Count, Keyed: true, Unit: "elements"),
             new("total", MeasureKind.Count, Unit: "elements"),
         ]),
     ];

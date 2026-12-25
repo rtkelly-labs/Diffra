@@ -293,7 +293,7 @@ internal static class ScipProtobufReader
         return new ScipRelationship(symbol, isRef, isImpl, isTypeDef, isDef);
     }
 
-    private ref struct WireReader(ReadOnlySpan<byte> span)
+    internal ref struct WireReader(ReadOnlySpan<byte> span)
     {
         private readonly ReadOnlySpan<byte> _span = span;
         private int _pos;

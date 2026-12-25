@@ -29,6 +29,18 @@ public sealed record ConverterContext
 
     /// <summary>The dataset's name, which the payload converter looks up.</summary>
     public string? Dataset { get; init; }
+
+    /// <summary>
+    /// Reads YAML as a JSON array with one element for each document. The converters take no package, so the
+    /// program that runs them supplies this; without it, a format that may be YAML is read as JSON only.
+    /// </summary>
+    public Func<byte[], JsonDocument>? Yaml { get; init; }
+
+    /// <summary>
+    /// Gives the rows of a Parquet file, with only the columns named, as a JSON array. Throws
+    /// <see cref="InvalidDataException"/> when it cannot.
+    /// </summary>
+    public Func<byte[], IReadOnlyList<string>, byte[]>? Parquet { get; init; }
 }
 
 /// <summary>Why a converter rejects what it read. The message is shown to the adopter.</summary>
@@ -124,6 +136,31 @@ internal static class Input
     private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     public static JsonDocument ParseJson(InputFile file) => Guard(file, "JSON", () => JsonDocument.Parse(WithoutMark(file.Bytes), Json));
+
+    /// <summary>The documents of a file that is either JSON or YAML, going by its first character.</summary>
+    public static IReadOnlyList<JsonElement> ParseDocuments(InputFile file, ConverterContext context)
+    {
+        var first = WithoutMark(file.Bytes).Span.TrimStart(" \t\r\n"u8);
+        if (context.Yaml is null || (first.Length > 0 && first[0] is (byte)'{' or (byte)'['))
+        {
+            using var document = ParseJson(file);
+            return [document.RootElement.Clone()];
+        }
+
+        try
+        {
+            using var documents = context.Yaml(file.Bytes);
+            return [.. documents.RootElement.EnumerateArray().Select(document => document.Clone())];
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new ConverterException($"'{file.Path}' cannot be read: {exception.Message}", exception);
+        }
+    }
+
+    /// <summary>The first document of a file that is either JSON or YAML; an empty file gives no value.</summary>
+    public static JsonElement ParseDocument(InputFile file, ConverterContext context) =>
+        ParseDocuments(file, context) is { Count: > 0 } documents ? documents[0] : default;
 
     /// <summary>Loads XML with no DTD processing, no resolver and a nesting limit.</summary>
     public static XElement ParseXml(InputFile file) => Guard(file, "XML", () =>

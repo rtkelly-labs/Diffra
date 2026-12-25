@@ -4,6 +4,7 @@
     <Project Path="src/Cli/Diffra.Cli.csproj" />
     <Project Path="src/Converters/Diffra.Converters.csproj" />
     <Project Path="src/Graph/Diffra.Graph.csproj" />
+    <Project Path="src/Parquet/Diffra.Parquet.csproj" />
     <Project Path="src/RootFile/Diffra.RootFile.csproj" />
   </Folder>
   <Folder Name="/tests/">

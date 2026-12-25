@@ -18,6 +18,7 @@ table says what exists today.
 | [0008](0008-optional-events-and-telemetry.md) | Optional event and telemetry output |
 | [0009](0009-dependencies-and-extensions.md) | Dependencies and extensions |
 | [0011](0011-inventories-and-contracts.md) | Inventories and contracts as dataset types (proposed) |
+| [0012](0012-one-companion-for-every-host.md) | One companion program for every host (proposed) |
 
 The terms used here (dataset, project, record, bundle, history, comparison, rule, finding,
 attention level) are defined in the [glossary](../glossary.md).

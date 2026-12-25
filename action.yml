@@ -1,0 +1,271 @@
+name: Diffra change report
+description: Records what a commit measures, compares it with the commit before, and reports only what changed.
+author: rtkelly-labs
+branding:
+  icon: git-pull-request
+  color: gray-dark
+
+inputs:
+  command:
+    description: >-
+      record: read the named datasets and hand them to the last job. compare: collect every job's records,
+      compare them and report. setup: only put diffra and diffra-connect on the PATH.
+    default: compare
+  datasets:
+    description: "record: the datasets to record, separated by spaces or lines."
+    default: ""
+  project:
+    description: "record: the project of the root file the datasets belong to."
+    default: main
+  root-file:
+    description: The root file. diffra.yml at the repository root unless given.
+    default: ""
+  fail-on:
+    description: "compare: never, fail or warn. The least serious finding that fails the step."
+    default: never
+  timing:
+    description: "compare: the dataset to record this run's job times under. Needs actions: read."
+    default: ""
+  comment:
+    description: "compare: write the pull request comment. Needs pull-requests: write."
+    default: "true"
+  check:
+    description: "compare: add a line to the commit's checks. Needs checks: write."
+    default: "true"
+  history:
+    description: "compare: push the record to the history branch, on the default branch only. Needs contents: write."
+    default: "true"
+  version:
+    description: A released version, such as 1.0.0. Empty builds the version this action was checked out at.
+    default: ""
+  token:
+    description: The credential for comments, checks, history and job times.
+    default: ${{ github.token }}
+
+outputs:
+  attention:
+    description: "compare: quiet, review or act."
+    value: ${{ steps.compare.outputs.attention }}
+  findings:
+    description: "compare: how many findings the commit caused."
+    value: ${{ steps.compare.outputs.findings }}
+  result:
+    description: "compare: the folder with result.json and every other form of the result."
+    value: ${{ steps.compare.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    # Inputs reach every script as variables and never as text in it, so that a value cannot become a command.
+    - name: Find the programs
+      id: find
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SOURCE: ${{ github.action_path }}
+      run: |
+        if [ -n "$VERSION" ]; then
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::'$VERSION' is not a version."; exit 1; }
+          key="release-$VERSION"
+        else
+          key="source-$(cd "$SOURCE" && find src Directory.Build.props global.json -type f -not -path '*/bin/*' -not -path '*/obj/*' -print0 | sort -z | xargs -0 cat | (sha256sum 2>/dev/null || shasum -a 256) | cut -c1-20)"
+        fi
+        folder="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/diffra/$key"
+        mkdir -p "$folder"
+        folder="$(cd "$folder" && (pwd -W 2>/dev/null || pwd))"
+        {
+          echo "folder=$folder"
+          echo "key=diffra-$RUNNER_OS-$RUNNER_ARCH-$key"
+          [ -e "$folder/ready" ] && echo "ready=true" || echo "ready=false"
+        } >> "$GITHUB_OUTPUT"
+        # A build needs the exact SDK that global.json names.
+        sdk="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$SOURCE/global.json")"
+        echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
+        dotnet --list-sdks 2>/dev/null | grep -qF "$sdk [" && echo "has-sdk=true" >> "$GITHUB_OUTPUT" || echo "has-sdk=false" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the programs
+      if: steps.find.outputs.ready != 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.find.outputs.folder }}
+        key: ${{ steps.find.outputs.key }}
+
+    - name: Set up .NET
+      if: inputs.version == '' && steps.find.outputs.has-sdk != 'true'
+      uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+      with:
+        dotnet-version: ${{ steps.find.outputs.sdk }}
+
+    - name: Install the programs
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SOURCE: ${{ github.action_path }}
+        FOLDER: ${{ steps.find.outputs.folder }}
+        DOTNET_NOLOGO: "1"
+        DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      run: |
+        if [ ! -e "$FOLDER/ready" ]; then
+          mkdir -p "$FOLDER/bin"
+          if [ -n "$VERSION" ]; then
+            case "$RUNNER_OS-$RUNNER_ARCH" in
+              Linux-X64) rid=linux-x64 ;; Linux-ARM64) rid=linux-arm64 ;; macOS-X64) rid=osx-x64 ;; macOS-ARM64) rid=osx-arm64 ;; Windows-*) rid=win-x64 ;;
+              *) echo "::error::There is no release for $RUNNER_OS on $RUNNER_ARCH."; exit 1 ;;
+            esac
+            [ "$rid" = win-x64 ] && ext=zip || ext=tar.gz
+            from="https://github.com/rtkelly-labs/Diffra/releases/download/v$VERSION"
+            work="$(mktemp -d)"
+            cd "$work"
+            for file in SHA256SUMS "diffra-$VERSION-$rid.$ext" "diffra-connect-$VERSION-$rid.$ext"; do
+              curl --fail --silent --show-error --location --proto '=https' --retry 3 -o "$file" "$from/$file"
+            done
+            for name in diffra diffra-connect; do
+              file="$name-$VERSION-$rid.$ext"
+              expected="$(awk -v f="$file" '$2 == f || $2 == "*" f {print $1}' SHA256SUMS)"
+              actual="$( (sha256sum "$file" 2>/dev/null || shasum -a 256 "$file") | cut -d' ' -f1)"
+              if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+                echo "::error::$file does not match its published checksum."
+                exit 1
+              fi
+              if [ "$ext" = zip ]; then unzip -q -o "$file" -d "$FOLDER/bin"; else tar -xzf "$file" -C "$FOLDER/bin"; fi
+            done
+          else
+            # From Diffra's own folder, so that its global.json counts and not one of the repository the job is about.
+            cd "$SOURCE"
+            for project in Cli Connect; do
+              dotnet publish "$SOURCE/src/$project/Diffra.$project.csproj" --configuration Release --output "$FOLDER/$project" --verbosity quiet -p:UseAppHost=false
+            done
+            printf '#!/usr/bin/env bash\nexec dotnet "%s/Cli/Diffra.Cli.dll" "$@"\n' "$FOLDER" > "$FOLDER/bin/diffra"
+            printf '#!/usr/bin/env bash\nexec dotnet "%s/Connect/Diffra.Connect.dll" "$@"\n' "$FOLDER" > "$FOLDER/bin/diffra-connect"
+            printf '@dotnet "%s/Cli/Diffra.Cli.dll" %%*\r\n' "$FOLDER" > "$FOLDER/bin/diffra.cmd"
+            printf '@dotnet "%s/Connect/Diffra.Connect.dll" %%*\r\n' "$FOLDER" > "$FOLDER/bin/diffra-connect.cmd"
+            chmod +x "$FOLDER/bin/diffra" "$FOLDER/bin/diffra-connect"
+          fi
+          touch "$FOLDER/ready"
+        fi
+        echo "$FOLDER/bin" >> "$GITHUB_PATH"
+
+    - name: Read the run
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        ROOT_FILE: ${{ inputs.root-file }}
+      run: |
+        diffra-connect env --host github --format github
+        echo "DIFFRA_RUN_DIR=${DIFFRA_RUN_DIR:-$RUNNER_TEMP/diffra}" >> "$GITHUB_ENV"
+        [ -z "$PROJECT" ] || echo "DIFFRA_PROJECT=$PROJECT" >> "$GITHUB_ENV"
+        [ -z "$ROOT_FILE" ] || echo "DIFFRA_ROOT_FILE=$ROOT_FILE" >> "$GITHUB_ENV"
+
+    - name: Record the datasets
+      if: inputs.command == 'record'
+      shell: bash
+      env:
+        DATASETS: ${{ inputs.datasets }}
+      run: |
+        set -f
+        [ -n "${DATASETS//[[:space:]]/}" ] || { echo "::error::record needs the names of datasets."; exit 1; }
+        for name in $DATASETS; do diffra record --name "$name"; done
+
+    # An empty upload is an error: record always writes an entry, even one that says what went wrong.
+    - name: Hand the records on
+      if: inputs.command == 'record'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      with:
+        name: diffra-entries-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_attempt }}
+        path: ${{ env.DIFFRA_RUN_DIR }}/entries/
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
+
+    - name: Collect the records of every job
+      if: inputs.command == 'compare'
+      uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+      with:
+        pattern: diffra-entries-*
+        path: ${{ env.DIFFRA_RUN_DIR }}/collected
+
+    - name: Fetch the history
+      if: inputs.command == 'compare'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        diffra-connect fetch --host github
+        # The target is known only once enough commits are there.
+        diffra-connect env --host github --format github > /dev/null
+
+    - name: Record the run's own times
+      if: inputs.command == 'compare' && inputs.timing != ''
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        TIMING: ${{ inputs.timing }}
+      run: |
+        if diffra-connect run-file --host github -o artifacts/diffra/ci-run.json; then
+          diffra record --name "$TIMING" --from artifacts/diffra/ci-run.json
+        else
+          diffra record --name "$TIMING" --failed --reason "The run's jobs could not be read. The workflow needs actions: read."
+        fi
+
+    - name: Compare
+      id: compare
+      if: inputs.command == 'compare'
+      shell: bash
+      env:
+        DIFFRA_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        entries=()
+        for folder in "$DIFFRA_RUN_DIR"/collected/*/ "$DIFFRA_RUN_DIR"/entries/; do
+          [ -d "$folder" ] && entries+=(--entries "$folder")
+        done
+        result="$DIFFRA_RUN_DIR/result"
+        download="gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name diffra-result --dir diffra-result"
+        code=0
+        diffra compare "${entries[@]}" -o "$result" --download "$download" || code=$?
+        # 3 means that fail-on was met. The step fails at the end, after the result is reported.
+        [ "$code" = 0 ] || [ "$code" = 3 ] || exit "$code"
+        cat "$result/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        {
+          echo "code=$code"
+          echo "result=$result"
+          echo "attention=$(sed -n 's/^attention: //p' "$result/agent.md")"
+          echo "findings=$(sed -n 's/^findings: \([0-9]*\).*/\1/p' "$result/agent.md")"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Keep the result
+      id: keep
+      if: inputs.command == 'compare'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      with:
+        name: diffra-result
+        path: ${{ steps.compare.outputs.result }}
+        if-no-files-found: error
+        overwrite: true
+
+    - name: Report
+      if: inputs.command == 'compare'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        DIFFRA_FAIL_ON: ${{ inputs.fail-on }}
+        RESULT: ${{ steps.compare.outputs.result }}
+        COMMENT: ${{ inputs.comment }}
+        CHECK: ${{ inputs.check }}
+        HISTORY: ${{ inputs.history }}
+        DIFFRA_REPORT_URL: ${{ steps.keep.outputs.artifact-url }}
+      run: |
+        export DIFFRA_DOWNLOAD="gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name diffra-result --dir diffra-result"
+
+        # Reporting is not the measurement, so a problem here is shown and does not fail the job.
+        [ "$COMMENT" != true ] || diffra-connect comment "$RESULT" --host github || echo "::warning::Diffra could not write the comment."
+        [ "$CHECK" != true ] || diffra-connect check "$RESULT" --host github || echo "::warning::Diffra could not add the check."
+        [ "$HISTORY" != true ] || [ ! -e "$RESULT/record.json" ] || diffra-connect publish "$RESULT/record.json" --host github || echo "::warning::Diffra could not store the record. The job needs contents: write."
+
+    - name: Decide
+      if: inputs.command == 'compare' && steps.compare.outputs.code == '3'
+      shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        echo "::error::Diffra found something that fail-on: $FAIL_ON counts as a failure. See the job summary."
+        exit 1

@@ -59,9 +59,9 @@ tables such as benchmark results and OpenMetrics, with declared columns, and fla
 collapsed stacks. Readers that need a large library, such as Parquet, ship as separate packages
 outside the core. [Dataset types and converters](datasets.md) specifies each type and the
 converters that fill it. History is stored in a branch of the repository by default, one
-record per commit, and the adopter can choose another store. On GitHub, provider work starts as
-Action steps and moves into a small companion, `diffra-github`, beside the one core CLI when it
-outgrows them. CI already schedules jobs; Diffra records the job graph and its timing as data
+record per commit, and the adopter can choose another store. On GitHub, provider work started as
+Action steps and has moved into a small companion, `diffra-connect`, beside the one core CLI, which never
+reaches a CI host or the network. CI already schedules jobs; Diffra records the job graph and its timing as data
 and does not run work itself. Measures that are noisy from run to run are judged against a
 window of recent history rather than one earlier value.
 
@@ -98,6 +98,7 @@ The rest of this page is the direction. This is what is built:
 - **Setting up**: `diffra init` writes a first root file, and `diffra check` says whether one fits together.
 - **Reports**: one result as a pull request comment, a summary, a page, text for an agent, and the exchange formats
   CI hosts read.
+- **GitHub**: an Action that records, compares, comments, adds a check and stores the history.
 
 The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and
 Assessment documents, names from the first design; the [glossary](glossary.md) has the words that replace them.

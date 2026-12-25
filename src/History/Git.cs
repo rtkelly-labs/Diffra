@@ -14,6 +14,9 @@ public sealed class Git(string directory)
 
     public string Directory { get; } = directory;
 
+    /// <summary>Variables every command gets, such as a credential, which must not be an argument.</summary>
+    public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Runs a command and returns its output as text, without the last line break.</summary>
     public string Text(params string[] arguments) => Encoding.UTF8.GetString(Run(arguments)).TrimEnd('\n', '\r');
 
@@ -43,7 +46,7 @@ public sealed class Git(string directory)
         // Git must never stop to ask for a password in CI, and its messages are read, so they stay in English.
         start.Environment["GIT_TERMINAL_PROMPT"] = "0";
         start.Environment["LC_ALL"] = "C";
-        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        foreach (var (name, value) in Environment.Concat(environment ?? new Dictionary<string, string>()))
         {
             start.Environment[name] = value;
         }

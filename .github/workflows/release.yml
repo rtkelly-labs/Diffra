@@ -145,43 +145,50 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Pack CLI tool package
+      - name: Pack the tool packages
         run: |
           mkdir -p artifacts
           dotnet pack src/Cli/Diffra.Cli.csproj --configuration Release -o artifacts
+          dotnet pack src/Connect/Diffra.Connect.csproj --configuration Release -o artifacts
 
       - name: Publish self-contained single-file archives
         run: |
           rids=("linux-x64" "linux-arm64" "osx-x64" "osx-arm64" "win-x64")
+          programs=("diffra:Cli" "diffra-connect:Connect" "diffra-parquet:Parquet")
 
           for rid in "${rids[@]}"; do
-            echo "Publishing self-contained single-file for $rid..."
-            dist_dir="dist/$rid"
-            mkdir -p "$dist_dir"
+            for program in "${programs[@]}"; do
+              name="${program%%:*}"
+              project="${program#*:}"
+              echo "Publishing self-contained single-file $name for $rid..."
+              dist_dir="dist/$rid/$name"
+              mkdir -p "$dist_dir"
 
-            dotnet publish src/Cli/Diffra.Cli.csproj \
-              --configuration Release \
-              -r "$rid" \
-              --self-contained true \
-              -p:PublishSingleFile=true \
-              -p:IncludeNativeLibrariesForSelfExtract=true \
-              -p:PublishTrimmed=false \
-              -p:PublishAot=false \
-              -o "$dist_dir"
+              dotnet publish "src/$project/Diffra.$project.csproj" \
+                --configuration Release \
+                -r "$rid" \
+                --self-contained true \
+                -p:PublishSingleFile=true \
+                -p:IncludeNativeLibrariesForSelfExtract=true \
+                -p:PublishTrimmed=false \
+                -p:PublishAot=false \
+                -o "$dist_dir"
 
-            cp LICENSE README.md "$dist_dir/"
+              cp LICENSE README.md "$dist_dir/"
 
-            if [ "$rid" = "win-x64" ]; then
-              cp "$dist_dir/Diffra.Cli.exe" "$dist_dir/diffra.exe"
-              archive_name="diffra-${DIFFRA_VERSION}-${rid}.zip"
-              (cd "$dist_dir" && zip -9 "../../artifacts/${archive_name}" diffra.exe LICENSE README.md)
-            else
-              cp "$dist_dir/Diffra.Cli" "$dist_dir/diffra"
-              chmod +x "$dist_dir/diffra"
-              archive_name="diffra-${DIFFRA_VERSION}-${rid}.tar.gz"
-              tar -czf "artifacts/${archive_name}" -C "$dist_dir" diffra LICENSE README.md
-            fi
-            echo "Created artifacts/${archive_name}"
+              assembly=$(dotnet msbuild "src/$project/Diffra.$project.csproj" -getProperty:AssemblyName)
+              if [ "$rid" = "win-x64" ]; then
+                [ "$assembly.exe" = "$name.exe" ] || cp "$dist_dir/$assembly.exe" "$dist_dir/$name.exe"
+                archive_name="${name}-${DIFFRA_VERSION}-${rid}.zip"
+                (cd "$dist_dir" && zip -9 "../../../artifacts/${archive_name}" "$name.exe" LICENSE README.md)
+              else
+                [ "$assembly" = "$name" ] || cp "$dist_dir/$assembly" "$dist_dir/$name"
+                chmod +x "$dist_dir/$name"
+                archive_name="${name}-${DIFFRA_VERSION}-${rid}.tar.gz"
+                tar -czf "artifacts/${archive_name}" -C "$dist_dir" "$name" LICENSE README.md
+              fi
+              echo "Created artifacts/${archive_name}"
+            done
           done
 
       - name: Smoke test linux-x64 self-contained binary
@@ -229,12 +236,15 @@ jobs:
           test -s temp/smoke-sc-run/assessment.json
           test -s temp/smoke-sc-run/report.html
           jq -e '.environment.tools == []' temp/smoke-sc-run/evidence.json
+
+          tar -xzf "artifacts/diffra-connect-${DIFFRA_VERSION}-linux-x64.tar.gz" -C temp/smoke-selfcontained
+          env -i HOME="$HOME" PATH=/nonexistent "$PWD/temp/smoke-selfcontained/diffra-connect" hosts
           echo "Self-contained smoke test succeeded."
 
       - name: Write SHA256SUMS checksums
         run: |
           cd artifacts
-          sha256sum Diffra.Cli.*.nupkg diffra-*.tar.gz diffra-*.zip > SHA256SUMS
+          sha256sum Diffra.*.nupkg diffra-*.tar.gz diffra-*.zip > SHA256SUMS
           sha256sum -c SHA256SUMS
           cat SHA256SUMS
           ls -lh

@@ -37,6 +37,7 @@ intended direction.
 
 ## Current code
 
-The CLI ships as a .NET tool package that needs the ASP.NET Core runtime, and as self-contained
-archives for five platforms. There is no Action and no reusable workflow. Provider-specific code
-lives only in the self-evaluation scripts.
+`action.yml` is at the root of this repository (decision 6). It downloads a release, or builds the commit it was
+checked out at. `src/Connect/` is the companion of decision 4, named `diffra-connect` rather than `diffra-github`;
+[0012](0012-one-companion-for-every-host.md) proposes that. The CLI still includes the web server of `present`, so the
+two builds of decision 1 do not exist. The .NET tool package and archives for five platforms are the release forms.

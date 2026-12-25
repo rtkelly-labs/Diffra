@@ -40,7 +40,7 @@ public sealed class Reading
                 throw new InvalidOperationException("Rejected: " + string.Join(" ", Result.Problems));
             }
 
-            var hash = path.LastIndexOf('#');
+            var hash = path.EndsWith('#') ? -1 : path.LastIndexOf('#');
             var part = hash < 0 ? null : path[(hash + 1)..];
             var rest = hash < 0 ? path : path[..hash];
             var slash = rest.IndexOf('/', StringComparison.Ordinal);

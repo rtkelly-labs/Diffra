@@ -12,6 +12,30 @@ public static class ConverterRegistry
     public static IReadOnlyList<FormatConverter> All { get; } =
     [
         new SizeFormat(),
+        new ArchiveFormat(),
+        new FilesFormat(),
+        new CoberturaFormat(),
+        new OpenCoverFormat(),
+        new LcovFormat(),
+        new JacocoFormat(),
+        new CloverFormat(),
+        new GoCoverFormat(),
+        new CoveragePyFormat(),
+        new IstanbulFormat(),
+        new BenchmarkDotNetFormat(),
+        new HyperfineFormat(),
+        new GoogleBenchmarkFormat(),
+        new PytestBenchmarkFormat(),
+        new VitestBenchFormat(),
+        new GoBenchFormat(),
+        new JmhFormat(),
+        new CriterionFormat(),
+        new K6Format(),
+        new LighthouseFormat(),
+        new OpenMetricsFormat(),
+        new CsvFormat(),
+        new JsonTableFormat(),
+        new LinesFormat(),
         new SarifFormat(),
         new CheckstyleFormat(),
         new EslintFormat(),
@@ -57,21 +81,6 @@ public static class ConverterRegistry
     {
         ArgumentNullException.ThrowIfNull(converter);
         return declared ?? converter.DefaultColumns;
-    }
-
-    private sealed class SizeFormat() : FormatConverter(SizeConverter.Name, DatasetCatalog.Size, "The length of any files")
-    {
-        public override ConverterResult Read(string root, string glob, ConverterContext context) => SizeConverter.Read(root, glob, context.MaximumKeys);
-
-        protected override void Convert(IReadOnlyList<InputFile> files, ConverterContext context, DatasetBuilder output)
-        {
-            foreach (var file in files)
-            {
-                output.Keyed("files", file.Path, ExactDecimal.From(file.Bytes.Length), file.Bytes.Length);
-            }
-
-            output.Scalar("total", files.Sum(file => (long)file.Bytes.Length));
-        }
     }
 
     private sealed class SarifFormat() : FormatConverter(SarifConverter.Name, DatasetCatalog.Findings, "SARIF 2.1.0: CodeQL, Roslyn, Ruff, Biome, Semgrep, Trivy and others")

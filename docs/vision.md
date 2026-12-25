@@ -89,7 +89,7 @@ The rest of this page is the direction. This is what is built:
 - **`diffra record` and `diffra merge`**: record a value, or the files a tool wrote, and merge what every job
   recorded, naming every disagreement and every planned dataset that is missing.
 - **Converters**: a registry of every type and format,
-  with test results, findings, file sizes and module graphs so far.
+  with test results, findings, coverage, tables, sizes, files and module graphs so far.
   What a limit leaves out is counted and said.
 
 The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and

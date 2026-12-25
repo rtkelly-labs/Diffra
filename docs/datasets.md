@@ -332,7 +332,15 @@ OpenCover are resolved against the repository root.
 | Converter | Format | Versions |
 | --- | --- | --- |
 | `cobertura` | Cobertura XML, as coverlet, coverage.py, Istanbul and Vitest write it | The `coverage-04` document type |
-| `opencover` | OpenCover XML, as coverlet and OpenCover write it | The format OpenCover's last release writes (to confirm) |
+| `opencover` | OpenCover XML, as coverlet and OpenCover write it | |
+| `lcov` | LCOV tracefiles | |
+| `jacoco` | JaCoCo XML; the option `sources` names the folder its packages are under | |
+| `clover` | Clover XML | |
+| `go-cover` | Go cover profiles | |
+| `coveragepy` | coverage.py JSON | |
+| `istanbul` | Istanbul's `coverage-final.json` | |
+
+The option `strip` takes text off the start of each path, such as a Go module's name.
 
 ### Default fields
 
@@ -395,9 +403,7 @@ metric or column it is read from, and must give `type`, and `unit` where the typ
 
 Rows are keyed by case: a benchmark's full name with its parameters, an OpenMetrics label set, or
 the value of the key column a Parquet dataset declares. A case that occurs twice in one entry is
-rejected, because the converter cannot tell which value is right. Until the question below about
-BenchmarkDotNet jobs is settled, this rejects a BenchmarkDotNet file that runs one benchmark under
-several jobs.
+rejected, because the converter cannot tell which value is right.
 
 ### Converters
 
@@ -405,7 +411,26 @@ several jobs.
 | --- | --- | --- | --- |
 | `benchmarkdotnet` | BenchmarkDotNet's JSON exporter, brief or full | The exporter's output from 0.13 onwards (to confirm) | Core |
 | `openmetrics` | OpenMetrics text exposition | 1.0 | Core |
+| `csv` | CSV or TSV with a header row | RFC 4180 | Core |
+| `json-table` | A JSON array of objects, or JSON Lines | | Core |
+| `hyperfine`, `google-benchmark`, `pytest-benchmark`, `vitest-bench`, `go-bench`, `jmh`, `criterion` | Each benchmark tool's own output | | Core |
+| `k6`, `lighthouse` | Each tool's own JSON | | Core |
+| `lines` | Source files, counted as code, comments and blanks | 1 | Core |
 | `parquet` | Apache Parquet files | Those Parquet.Net reads | `diffra-parquet` |
+
+`csv`, `json-table` and `parquet` need declared columns and the option `key`, which names the column
+or columns that identify a row. `durationUnit` says what unit their duration columns are in, and
+`rows` where a JSON document holds its rows. A case that occurs twice is rejected unless the option
+`duplicates` is `median`, `mean`, `min`, `max` or `sum`; `go-bench` and `lighthouse`, whose tools
+repeat runs, take the median. A BenchmarkDotNet file that runs one benchmark under several jobs gives
+one case for each, with the job in brackets.
+
+#### Line counts
+
+`lines` counts each file by its language's comment and string rules, so text inside a string is not a
+comment. Its options are `under` and `depth`, which make a file's folder its area, `exclude`, a list
+of globs, and `byLanguage`. A row is `<area>:<language>`. It reads up to 20,000 files, more than an
+entry may list as sources, so its one source is the digest of every path and hash it read.
 
 ### Default columns
 
@@ -420,8 +445,7 @@ several jobs.
 The BenchmarkDotNet field names above are to confirm against the exporter's current output, and
 match the earlier `diffra/benchmark@1` fields and units. The BenchmarkDotNet case is the
 benchmark's `FullName`. One file can hold the same benchmark under several jobs, such as two
-runtimes; whether the job then becomes part of the case or a dimension is open (see "Not yet
-decided").
+runtimes; the job then becomes part of the case.
 
 An OpenMetrics row is the sample's label set, written in label-name order as `name="value"` pairs
 joined by `,`; an empty label set is the case `{}`. Each value is written with OpenMetrics' own
@@ -481,10 +505,14 @@ Files are keyed by repository-relative path.
 | Converter | Format | Versions |
 | --- | --- | --- |
 | `files` | Any files a glob matches; their length on disk | |
+| `archive` | The members of ZIP, tar and tar.gz files, such as packages, by their unpacked length | |
+
+`files` takes the option `compress`, `gzip` or `brotli`, to measure what a browser downloads. Both take
+`ignore`, a pattern removed from each name, such as the content hash a bundler adds.
 
 ### Default fields
 
-Both. Reading the members of an archive, such as the files inside a package, is not proposed yet.
+Both.
 
 ### Comparison
 
@@ -702,6 +730,9 @@ Safety limits follow the common rules (64 MiB per file, 256 MiB total, no symlin
 | `checkstyle`, `eslint`, `codeclimate`, `mypy`, `pylint`, `ruff`, `shellcheck`, `cargo`, `typescript`, `msbuild`, `gcc`, `trivy`, `osv`, `npm-audit`, `stryker` | `diffra/findings@1` | Each tool's own | Core |
 | `cobertura` | `diffra/coverage@1` | Cobertura XML | Core |
 | `opencover` | `diffra/coverage@1` | OpenCover XML | Core |
+| `lcov`, `jacoco`, `clover`, `go-cover`, `coveragepy`, `istanbul` | `diffra/coverage@1` | Each tool's own | Core |
+| `csv`, `json-table`, `hyperfine`, `google-benchmark`, `pytest-benchmark`, `vitest-bench`, `go-bench`, `jmh`, `criterion`, `k6`, `lighthouse`, `lines` | `diffra/table@1` | Each tool's own | Core |
+| `archive` | `diffra/size@1` | ZIP, tar, tar.gz | Core |
 | `benchmarkdotnet` | `diffra/table@1` | BenchmarkDotNet JSON | Core |
 | `openmetrics` | `diffra/table@1` | OpenMetrics text | Core |
 | `parquet` | `diffra/table@1` | Apache Parquet | `diffra-parquet` |
@@ -732,13 +763,9 @@ also benchmarked in this repository on real input (see the [plan](../PLAN.md), s
   not installed.
 - Which job records CI timing, given that the collecting job is still running when it reads the
   run, and whether the collecting job's own time is measured.
-- Whether to read the Prometheus text format as well as OpenMetrics, and whether `size` reads the
-  members of archives such as packages.
 - Which published JUnit schemas the `junit` converter is tested against, and whether the TRX
   schema may be used in tests.
 - Whether a duration column in a table may declare a unit, such as `ms`, rather than always
   holding nanoseconds; the root file schema gives `duration` no unit today.
 - Whether the CI timing shape meets decision 6's "per job and for the longest path": it records
   no wait per job, and only execution time along the path.
-- How a BenchmarkDotNet file that runs one benchmark under several jobs is recorded; until it is
-  settled, the duplicate-case rule rejects it.

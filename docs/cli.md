@@ -11,6 +11,8 @@ A repository uses these commands, in this order:
 | `diffra show` | Writes a result in another form |
 | `diffra history`, `diffra trend` | Read and look after the [stored records](history.md) |
 | `diffra converters`, `diffra convert` | List the converters, and try one on a file |
+| `diffra schema` | Prints the root file's schema, for an [editor](editors.md) |
+| `diffra mcp` | Serves an [agent](agents.md) on standard input and output |
 
 `merge` does the first part of `compare` alone. `collect`, `diff`, `eval`, `report` and `bundle` work on
 the documents of the [protocol](protocol.md). Every command reads files and writes its output whole or

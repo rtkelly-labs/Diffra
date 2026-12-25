@@ -1,0 +1,8 @@
+{
+  "name": "diffra",
+  "description": "Read what a change did to what CI measures, and set Diffra up in a repository.",
+  "version": "0.1.0",
+  "author": { "name": "rtkelly-labs" },
+  "homepage": "https://github.com/rtkelly-labs/Diffra",
+  "license": "MIT"
+}

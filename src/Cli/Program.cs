@@ -63,6 +63,8 @@ static int Run(string[] arguments)
         "history" => HistoryCommand.Run,
         "trend" => TrendCommand.Run,
         "show" => ShowCommand.Run,
+        "mcp" => McpCommand.Run,
+        "schema" => SchemaCommand.Run,
         _ => null,
     };
     if (command is not null)
@@ -234,7 +236,7 @@ static void WriteAtomically(string outputPath, string contents)
 static void PrintUsage()
 {
     Console.Error.WriteLine("Usage: diffra <command> [options]");
-    foreach (var usage in new[] { InitCommand.Usage, CheckCommand.Usage, ConvertCommand.ListUsage, ConvertCommand.Usage, CompareCommand.Usage, ShowCommand.Usage, HistoryCommand.Usage, TrendCommand.Usage })
+    foreach (var usage in new[] { InitCommand.Usage, CheckCommand.Usage, ConvertCommand.ListUsage, ConvertCommand.Usage, CompareCommand.Usage, ShowCommand.Usage, HistoryCommand.Usage, TrendCommand.Usage, SchemaCommand.Usage, McpCommand.Usage })
     {
         Console.Error.WriteLine("  " + usage["Usage: ".Length..]);
     }

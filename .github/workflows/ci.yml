@@ -396,10 +396,31 @@ jobs:
 
   # The required check. It passes only when every shallow-tier job passes, so a new
   # shallow job is added to this list rather than to the repository ruleset.
+  container:
+    name: container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build -f integrations/docker/Dockerfile -t diffra .
+
+      - name: Run both programs
+        run: |
+          docker run --rm diffra --version
+          docker run --rm -v "$PWD:/work:ro" diffra show examples/result --format agent
+          docker run --rm --entrypoint diffra-connect diffra hosts
+
   build:
     name: build
     if: always()
-    needs: [lint, compile, schema-fixtures, jcs-differential, properties, regression-corpus, dogfood]
+    needs: [lint, compile, schema-fixtures, jcs-differential, properties, regression-corpus, dogfood, container]
     runs-on: ubuntu-latest
     steps:
       - name: Require every shallow-tier job to pass

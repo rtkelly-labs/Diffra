@@ -1,0 +1,7 @@
+- id: diffra-check
+  name: Check diffra.yml
+  description: Says what is wrong with the Diffra root file. diffra must be installed.
+  entry: diffra check
+  language: system
+  files: ^diffra\.ya?ml$
+  pass_filenames: false

@@ -18,6 +18,8 @@ differential testing. The [repository README](../README.md) has a runnable local
 | [The companion program](connect.md) | `diffra-connect`, the only part that reaches a CI host or the network |
 | [CI hosts and code hosts](ci-hosts.md) | GitLab, Azure, Bitbucket, Jenkins and the others: what each one needs |
 | [Sinks](sinks.md) | Chat, alerts, issues, metrics, storage and queues a result can be sent to |
+| [Agents](agents.md) | The MCP server, and setting up coding agents |
+| [Editors](editors.md) | Completion for the root file, the VS Code extension, the container and commit hooks |
 | [Protocol v1](protocol.md) | Document shapes, result states, and CLI flow |
 | [Trust and identity](trust-and-identity.md) | The hash rules and baseline roles the current code implements, and the removed promotion design |
 | [Publication](publication.md) | The route into `docs.ryankelly.dev` and its build dependencies |
@@ -66,6 +68,8 @@ built.
 | GitHub Action, comment, check and history (`action.yml`, `diffra-connect`) | Action | [`docs/github-action.md`](github-action.md), [`docs/connect.md`](connect.md), `src/Connect/` | [0007](adr/0007-packaging-providers-and-the-action.md) |
 | Other CI hosts and code hosts | Companion; tested against stand-ins for their APIs, not yet on the hosts themselves | [`docs/ci-hosts.md`](ci-hosts.md), `src/Connect/Hosts/`, `examples/ci/` | [0012](adr/0012-one-companion-for-every-host.md) (proposed) |
 | Sending results to other services (`diffra-connect send`) | Companion; tested against stand-ins for their APIs, not yet with the services themselves | [`docs/sinks.md`](sinks.md), `src/Connect/Sinks/` | [0008](adr/0008-optional-events-and-telemetry.md) |
+| MCP server for agents (`mcp`) | CLI | [`docs/agents.md`](agents.md), `src/Cli/McpCommand.cs` | |
+| Editor schema and extension, container image, pre-commit hooks | Built; the extension has not been run in VS Code | [`docs/editors.md`](editors.md), `integrations/` | |
 | Earlier project file, typed metrics and collection root | Project file superseded by the root file; collection root kept, with no replacement yet | `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json`, `examples/project-file/` | [0002](adr/0002-project-file-and-datasets.md) |
 | `baseline verify`, `baseline update`, promotion commands | Not planned: approval and promotion are not part of the open tool | | [0005](adr/0005-surface-do-not-enforce.md) |
 | Cross-version migrations | Not planned during alpha: unreadable records are skipped and counted | | [0004](adr/0004-records-integrity-and-storage.md) |

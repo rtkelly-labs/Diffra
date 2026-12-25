@@ -56,9 +56,12 @@ public sealed class Repository : IDisposable
         }
     }
 
-    public Ran Run(params string[] arguments)
+    public Ran Run(params string[] arguments) => Feed(null, arguments);
+
+    /// <summary>Runs the program with text on its standard input.</summary>
+    public Ran Feed(string? input, params string[] arguments)
     {
-        var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true };
+        var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = input is not null };
         start.ArgumentList.Add(Program);
         foreach (var argument in arguments)
         {
@@ -77,6 +80,12 @@ public sealed class Repository : IDisposable
         }
 
         using var process = Process.Start(start)!;
+        if (input is not null)
+        {
+            process.StandardInput.Write(input);
+            process.StandardInput.Close();
+        }
+
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
         process.WaitForExit();

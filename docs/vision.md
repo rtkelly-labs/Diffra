@@ -101,6 +101,7 @@ The rest of this page is the direction. This is what is built:
 - **GitHub**: an Action that records, compares, comments, adds a check and stores the history.
 - **Other CI hosts and code hosts**, through `diffra-connect`, with a working example for each kind.
 - **Sinks**: `diffra-connect send` tells chat, alerting, issue, metric and storage services, only when a workflow asks.
+- **Agents and editors**: `diffra mcp` answers an agent on the same machine; editors complete the root file.
 
 The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and
 Assessment documents, names from the first design; the [glossary](glossary.md) has the words that replace them.

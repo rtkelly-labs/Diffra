@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="\" />
+    <EmbeddedResource Include="../../schemas/root-file-v1.schema.json" LogicalName="root-file-v1.schema.json" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Converters/Diffra.Converters.csproj" />
     <ProjectReference Include="../Engine/Diffra.Engine.csproj" />

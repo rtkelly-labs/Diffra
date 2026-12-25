@@ -59,6 +59,8 @@ public static partial class ActionTests
         Check.Contains("dotnet-version: ${{ steps.find.outputs.sdk }}", text);
         Check.Contains("\"$SOURCE/global.json\"", text);
         Check.True(text.IndexOf("cd \"$SOURCE\"\n", StringComparison.Ordinal) is var folder and > 0 && folder < text.IndexOf("dotnet publish", StringComparison.Ordinal), "the build runs in Diffra's own folder");
+        var version = JsonDocument.Parse(Read("global.json")).RootElement.GetProperty("sdk").GetProperty("version").GetString();
+        Check.Contains($"dotnet/sdk:{version} AS build", Read("integrations/docker/Dockerfile"));
     }
 
     private static JsonElement Root() => YamlJson.Convert(File.ReadAllBytes(Path.Combine(TemporaryFolder.Repository(), "action.yml"))).RootElement[0];

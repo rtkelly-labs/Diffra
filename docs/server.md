@@ -1,7 +1,7 @@
 # The server
 
 `server/` keeps the records and results of many repositories, answers questions about them over HTTP and MCP,
-and serves the [pages](web.md). It is optional: `diffra` works without it and never calls it, and one repository
+and can serve pages beside them. It is optional: `diffra` works without it and never calls it, and one repository
 is served as well by its [history branch](history.md).
 
 It runs on Cloudflare Workers, with D1 for what is searched and R2 for the documents. It has no runtime

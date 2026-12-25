@@ -35,7 +35,8 @@ public static class Trends
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(query);
         var found = new SortedDictionary<string, (Trend Trend, List<TrendPoint> Points)>(StringComparer.Ordinal);
-        foreach (var commit in commits.Where(commit => commit.Records.Count > 0).OrderBy(commit => commit.Records[0].Time))
+        // The window is newest first, so it is turned round before the sort, which leaves commits of one second as they are.
+        foreach (var commit in commits.Where(commit => commit.Records.Count > 0).Reverse().OrderBy(commit => commit.Records[0].Time))
         {
             foreach (var values in RecordView.Of(commit.Records, root).Datasets.Where(values => Matches(query.Project, values.Project) && Matches(query.Dataset, values.Dataset)))
             {

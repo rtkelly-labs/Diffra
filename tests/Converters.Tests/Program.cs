@@ -3,4 +3,6 @@ using Diffra.Testing;
 
 var suite = new Suite("converters");
 PlatformTests.Add(suite);
+TestResultFormatTests.Add(suite);
+FindingFormatTests.Add(suite);
 return suite.Run(args);

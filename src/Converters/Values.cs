@@ -72,7 +72,7 @@ internal static class Values
         _ => null,
     };
 
-    public static string? Attribute(this XElement element, string name) => element.Attribute(XName.Get(name))?.Value;
+    public static string? Attr(this XElement element, string name) => element.Attribute(XName.Get(name))?.Value;
 
     /// <summary>Elements with a local name, whatever namespace a tool puts them in.</summary>
     public static IEnumerable<XElement> Named(this XElement element, string name) => element.Elements().Where(child => child.Name.LocalName == name);

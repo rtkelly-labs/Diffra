@@ -1,3 +1,4 @@
+using Diffra.Converters.Formats;
 using Diffra.Protocol;
 
 namespace Diffra.Converters;
@@ -12,6 +13,30 @@ public static class ConverterRegistry
     [
         new SizeFormat(),
         new SarifFormat(),
+        new CheckstyleFormat(),
+        new EslintFormat(),
+        new CodeClimateFormat(),
+        new MypyFormat(),
+        new PylintFormat(),
+        new RuffFormat(),
+        new ShellcheckFormat(),
+        new CargoFormat(),
+        new TypeScriptFormat(),
+        new MSBuildFormat(),
+        new GccFormat(),
+        new TrivyFormat(),
+        new OsvFormat(),
+        new NpmAuditFormat(),
+        new StrykerFormat(),
+        new JUnitFormat(),
+        new TrxFormat(),
+        new NUnitFormat(),
+        new XUnitFormat(),
+        new CtrfFormat(),
+        new TapFormat(),
+        new GoTestFormat(),
+        new JestFormat(),
+        new PlaywrightFormat(),
         new ArchFormat(ArchGraphConverter.FormatJgfArch, "Architecture graphs in the JGF v2.1 profile"),
         new ArchFormat(ArchGraphConverter.FormatScip, "SCIP indexes"),
         new ArchFormat(ArchGraphConverter.FormatDepCruise, "dependency-cruiser JSON"),

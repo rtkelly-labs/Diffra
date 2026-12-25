@@ -2246,6 +2246,8 @@
                     "pylint",
                     "ruff",
                     "shellcheck",
+                    "cargo",
+                    "gcc",
                     "typescript",
                     "msbuild",
                     "trivy",

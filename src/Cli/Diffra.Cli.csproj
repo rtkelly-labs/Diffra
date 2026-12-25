@@ -13,6 +13,8 @@
     <None Include="../../README.md" Pack="true" PackagePath="\" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Converters/Diffra.Converters.csproj" />
+    <ProjectReference Include="../Engine/Diffra.Engine.csproj" />
+    <ProjectReference Include="../History/Diffra.History.csproj" />
     <ProjectReference Include="../Protocol/Diffra.Protocol.csproj" />
     <ProjectReference Include="../RootFile/Diffra.RootFile.csproj" />
   </ItemGroup>

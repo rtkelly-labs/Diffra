@@ -94,6 +94,9 @@ jobs:
       - name: Run engine tests
         run: dotnet run --project tests/Engine.Tests/Engine.Tests.csproj --configuration Release --no-build
 
+      - name: Run history and command tests
+        run: dotnet run --project tests/Cli.Tests/Cli.Tests.csproj --configuration Release --no-build
+
       - name: Audit package vulnerabilities
         run: dotnet list package --vulnerable --include-transitive
 
@@ -156,7 +159,8 @@ jobs:
           $CHECK_JSONSCHEMA --check-metaschema schemas/project-v1.schema.json schemas/collection-v1.schema.json \
             $E/benchmarks/payload.schema.json $E/test-results/payload.schema.json schemas/root-file-v1.schema.json \
             schemas/record-entry-v1.schema.json schemas/arch-graph-v1.schema.json \
-            schemas/ci-run-v1.schema.json schemas/record-v1.schema.json schemas/result-v1.schema.json
+            schemas/ci-run-v1.schema.json schemas/record-v1.schema.json schemas/result-v1.schema.json \
+            schemas/history-index-v1.schema.json
 
       - name: Validate the valid fixtures
         run: |

@@ -54,17 +54,10 @@ the open tool can reach.
 
 ## Current code
 
-Document identity follows the earlier rule set out in [trust and identity](../trust-and-identity.md):
-domain-separated SHA-256 over canonical JSON, environment included, decimals as strings.
-`diffra bundle export|import` moves results between machines through a content-addressed store and
-includes a Baseline reference. There is no storage setting in the root file and no storage
-strategy in the CLI. The self-evaluation workflow stores one file per commit on an orphan
-branch. `src/Protocol/Recording.cs` merges the jobs' entries files by the proposed rules in
-[Recording a run](../record.md), which this record still lists as not yet decided, and
-`diffra merge` runs that merge for a collecting job (decision 7). It writes the merged entries as
-an entries file; the partial record for the commit has no format yet, and nothing gathers the
-jobs' files into the collecting job or writes to history.
+`src/History/` keeps one record for each commit and workflow (decisions 1, 3, 4 and 7), in the form of
+`schemas/record-v1.schema.json`, on the branch `diffra-history` or in a folder. A record in a form it does not know
+is skipped and counted. Binary files are recorded by hash and size, and their bytes are not kept (decision 5).
 
-`schemas/root-file-v1.schema.json` uses a `diffra.net` identifier. The other schemas and the
-documents that cite them still use the earlier `diffra.dev` identifiers; changing them changes
-stored output and the frozen regression corpus, which is a release decision.
+The documents of `collect` and `diff` follow the earlier rule in [trust and identity](../trust-and-identity.md), and
+`diffra bundle` moves them. The schemas of that design keep their `diffra.dev` identifiers, because changing them
+changes stored output and the frozen regression corpus, which is a release decision.

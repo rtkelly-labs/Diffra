@@ -52,8 +52,10 @@ changes other pull requests had made. Noisy values such as timings cannot be jud
 
 ## Current code
 
-`src/Engine/` compares a record with an earlier one by the rules of decisions 2 to 7. Ten records are needed before
-a noisy value is judged. No command calls it yet.
+`diffra compare` finds the commit to compare with and judges the change, in `src/Engine/` and `src/History/`. Ten
+records are needed before a noisy value is judged. Two jobs that push at once
+both succeed: the one refused adds its record to the other's and tries again. The five shapes of decision 8 are not
+each tested yet.
 
 `GitBaselineResolver` and `KeyedCollectionComparator` are library code of the earlier design. `scripts/RunDogfood.cs`
 keeps its own copy of the rule for the package size gate.

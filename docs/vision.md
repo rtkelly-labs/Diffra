@@ -48,17 +48,17 @@ projects that select them. Each CI job that produces data runs one command, `dif
 which reads the tool's output through the converter the root file declares, or takes a single
 number with `--value`. A value that does not fit the root file is saved as rejected and reported
 at the end rather than failing the job. One collecting job in each workflow file gathers the
-records for the commit; the root file is to say which workflow file is responsible for which
+records for the commit; the root file says which workflow file is responsible for which
 datasets, so that a workflow does not report another's datasets as missing. A required dataset
 that is missing or only rejected counts as a warning, so it fails the step under `fail-on: warn`
 and not under `fail-on: fail`. One whose collector reported that it failed is a failure of the
 build, so it counts as `fail` and fails the step under either setting.
 
-Diffra is to read the formats tools already write: test results, coverage, lint findings, sizes,
+Diffra reads the formats tools already write: test results, coverage, lint findings, sizes,
 tables such as benchmark results and OpenMetrics, with declared columns, and flame graphs as
 collapsed stacks. Readers that need a large library, such as Parquet, ship as separate packages
 outside the core. [Dataset types and converters](datasets.md) specifies each type and the
-converters that fill it. History is to be stored in a branch of the repository by default, one
+converters that fill it. History is stored in a branch of the repository by default, one
 record per commit, and the adopter can choose another store. On GitHub, provider work starts as
 Action steps and moves into a small companion, `diffra-github`, beside the one core CLI when it
 outgrows them. CI already schedules jobs; Diffra records the job graph and its timing as data
@@ -91,8 +91,11 @@ The rest of this page is the direction. This is what is built:
 - **Converters**: a registry of every type and format,
   for every dataset type, from test results to flame graphs. Parquet is a separate program.
   What a limit leaves out is counted and said.
-- **Comparison and rules**, as a library: what changed, what a rule says of it, and whether a noisy value moved
+- **`diffra compare`**: what changed, what a rule says of it, and whether a noisy value moved
   more than its history does.
+- **History**: a small record of each commit, in a branch of the repository or in a folder, read by `diffra history`
+  and `diffra trend`.
+- **Setting up**: `diffra init` writes a first root file, and `diffra check` says whether one fits together.
 
 The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and
 Assessment documents, names from the first design; the [glossary](glossary.md) has the words that replace them.

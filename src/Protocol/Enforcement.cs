@@ -73,7 +73,14 @@ public static class Enforcement
     public static bool FailsStep(FailOn setting, IEnumerable<RankedFinding> findings)
     {
         ArgumentNullException.ThrowIfNull(findings);
-        return findings.Any(finding => Trips(setting, finding.Status));
+        return AnyFailsStep(setting, findings.Select(finding => finding.Status));
+    }
+
+    /// <summary>Whether findings with these statuses fail the step under the setting.</summary>
+    public static bool AnyFailsStep(FailOn setting, IEnumerable<string> statuses)
+    {
+        ArgumentNullException.ThrowIfNull(statuses);
+        return statuses.Any(status => Trips(setting, status));
     }
 
     /// <summary>

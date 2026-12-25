@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The history store on real git repositories, and the commands run as a user runs them. An executable suite, like Protocol.Tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Diffra.Cli.Tests</AssemblyName>
+    <RootNamespace>Diffra.Cli.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1515;CA1707;CA1822</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Harness/Suite.cs" Link="Harness/Suite.cs" />
+    <Compile Include="../Engine.Tests/World.cs" Link="World.cs" />
+    <ProjectReference Include="../../src/History/Diffra.History.csproj" />
+    <ProjectReference Include="../../src/RootFile/Diffra.RootFile.csproj" />
+    <ProjectReference Include="../../src/Cli/Diffra.Cli.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

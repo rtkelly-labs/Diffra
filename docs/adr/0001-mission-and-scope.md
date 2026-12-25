@@ -45,7 +45,6 @@ to see what the change did.
 
 ## Current code
 
-The CLI exposes separate `collect`, `diff`, `eval` and `report` operations over Evidence, Delta
-and Assessment documents and a Baseline reference. This repository evaluates itself through
-custom scripts (`scripts/RunDogfood.cs` and others) rather than an adopter's install. The later
-records describe what replaces each part.
+`diffra record`, `compare` and `show` do the work this record describes, over [every dataset type](../datasets.md).
+This repository runs them on itself through its own Action, described in [Diffra on Diffra](../dogfooding.md). The
+earlier operations over Evidence, Delta and Assessment documents remain, and the package size gate uses them.

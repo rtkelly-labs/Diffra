@@ -1,0 +1,109 @@
+name: Deep report
+
+# What is too slow or too noisy for every pull request, measured once a night: coverage and surviving mutants from
+# the Deep run, how fast the commands are, and where one spends its time (docs/dogfooding.md). It lives apart from
+# deep.yml, which read-only callers use.
+on:
+  workflow_run:
+    workflows: [Deep]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deep-report-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: report
+    if: >-
+      github.repository == 'rtkelly-labs/Diffra' &&
+      github.event.workflow_run.event == 'schedule' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == 'rtkelly-labs/Diffra'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      DIFFRA_COMMIT: ${{ github.event.workflow_run.head_sha }}
+      TRACE_VERSION: "11.0.756701"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          global-json-file: global.json
+
+      # A Deep run that failed may not have made these. Recording what is missing says so.
+      - name: Download the mutation report
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: deep-stryker-report
+          path: artifacts/mutation
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Download the coverage report
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: coverage-report
+          path: artifacts/coverage
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Build the CLI
+        run: dotnet build src/Cli/Diffra.Cli.csproj --configuration Release
+
+      - name: Time the commands
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet hyperfine
+          mkdir -p artifacts/speed
+          diffra="dotnet src/Cli/bin/Release/net10.0/Diffra.Cli.dll"
+          hyperfine --shell none --warmup 3 --runs 20 --export-json artifacts/speed/commands.json \
+            --command-name check "$diffra check" \
+            --command-name convert "$diffra convert json-schema schemas/*.schema.json -o temp/speed.json" \
+            --command-name show "$diffra show examples/result/result.json --format html -o temp/speed.html"
+
+      - name: Profile a command
+        run: |
+          dotnet tool install dotnet-trace --version "$TRACE_VERSION" --tool-path "$RUNNER_TEMP/trace"
+          mkdir -p artifacts/profile
+          "$RUNNER_TEMP/trace/dotnet-trace" collect --format Speedscope --output artifacts/profile/convert.nettrace -- \
+            dotnet src/Cli/bin/Release/net10.0/Diffra.Cli.dll convert json-schema 'schemas/*.schema.json' -o temp/profile.json
+
+      - name: Record
+        if: ${{ !cancelled() }}
+        uses: ./
+        with:
+          command: record
+          datasets: coverage mutants speed profile
+
+      - name: Compare and report
+        if: ${{ !cancelled() }}
+        uses: ./
+        with:
+          comment: "false"
+          check: "false"
+          history: "false"
+
+  store:
+    name: store
+    needs: [report]
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/store-record.yml
+    with:
+      commit: ${{ github.event.workflow_run.head_sha }}

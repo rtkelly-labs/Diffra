@@ -96,6 +96,7 @@ public static class ConverterRegistry
         new ArchFormat(ArchGraphConverter.FormatScip, "SCIP indexes"),
         new ArchFormat(ArchGraphConverter.FormatDepCruise, "dependency-cruiser JSON"),
         new ArchFormat(ArchGraphConverter.FormatGoList, "go list -json output"),
+        new DotnetProjectsFormat(),
     ];
 
     /// <summary>The converter for datasets of a custom type.</summary>
@@ -119,15 +120,6 @@ public static class ConverterRegistry
         public override ConverterResult Read(string root, string glob, ConverterContext context) => SarifConverter.Read(root, glob, context.MaximumKeys, context.MaximumTextLength);
 
         public override ConverterResult Convert(IReadOnlyList<InputFile> files, ConverterContext context) => SarifConverter.Convert(files, context);
-
-        protected override void Convert(IReadOnlyList<InputFile> files, ConverterContext context, DatasetBuilder output) => throw new NotSupportedException();
-    }
-
-    private sealed class ArchFormat(string name, string reads) : FormatConverter(name, DatasetCatalog.ArchGraph, reads)
-    {
-        public override ConverterResult Read(string root, string glob, ConverterContext context) => ArchGraphConverter.Read(root, Name, glob, context.MaximumKeys);
-
-        public override ConverterResult Convert(IReadOnlyList<InputFile> files, ConverterContext context) => ArchGraphConverter.Convert(Name, files, context);
 
         protected override void Convert(IReadOnlyList<InputFile> files, ConverterContext context, DatasetBuilder output) => throw new NotSupportedException();
     }

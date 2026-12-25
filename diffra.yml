@@ -1,0 +1,119 @@
+# What Diffra records about itself (docs/dogfooding.md). Jobs of ci.yml and deep-report.yml fill the datasets.
+schema: https://diffra.net/schemas/root-file-v1.schema.json
+
+settings:
+  history: { commits: 20 }
+
+datasets:
+  tests:
+    type: diffra/test-results@1
+    from: { junit: "artifacts/tests/*.xml" }
+  serverTests:
+    type: diffra/test-results@1
+    from: { junit: "artifacts/server-tests/*.xml" }
+  pageTests:
+    type: diffra/test-results@1
+    from: { junit: "artifacts/page-tests/*.xml" }
+
+  # The build has no warnings, so this holds what the analyzers say below that.
+  analysis:
+    type: diffra/findings@1
+    from: { sarif: "artifacts/analysis/*.sarif" }
+
+  package:
+    type: diffra/size@1
+    from: { files: "artifacts/package/*.nupkg" }
+    options: { ignore: '\.\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?(?=\.nupkg$)' }
+  packageContents:
+    type: diffra/size@1
+    from: { archive: "artifacts/package/*.nupkg" }
+  # What a first visit to the pages downloads.
+  pages:
+    type: diffra/size@1
+    from: { files: "web/bin/publish/wwwroot/**/*.br" }
+    options: { ignore: '\.[0-9a-z]{10}(?=\.)' }
+
+  lines:
+    type: diffra/table@1
+    from: { lines: "**/*" }
+    options: { depth: 2, exclude: "tests/regression/**, **/bin/**, **/obj/**, **/node_modules/**, artifacts/**, temp/**, server/pages/**, .github/copilot-instructions.md" }
+    # Every change moves these, so they are shown and never a finding.
+    rules:
+      shown: { fields: { "*": { keys: { added: pass, removed: pass } } } }
+  architecture:
+    type: diffra/arch-graph@1
+    from: { dotnet-projects: "**/*.csproj" }
+    options:
+      layers: >-
+        tests = tests/**;
+        programs = src/Cli/**, src/Connect/**, src/Parquet/**, web/**;
+        output = src/Reports/**, src/History/**;
+        engine = src/Engine/**;
+        reading = src/Converters/**, src/RootFile/**;
+        model = src/Protocol/**, src/Graph/**
+
+  packages:
+    type: diffra/inventory@1
+    from: { nuget-lock: "src/*/obj/project.assets.json" }
+  serverPackages:
+    type: diffra/inventory@1
+    from: { npm-lock: "server/package-lock.json" }
+
+  schemas:
+    type: diffra/contract@1
+    from: { json-schema: "schemas/*.schema.json" }
+  serverApi:
+    type: diffra/contract@1
+    from: { openapi: "server/openapi.json" }
+  serverDatabase:
+    type: diffra/contract@1
+    from: { sql-schema: "server/migrations/*.sql" }
+  workflows:
+    type: diffra/contract@1
+    from: { github-workflows: ".github/workflows/*.yml" }
+
+  ciTiming:
+    type: diffra/ci-timing@1
+    from: { ci-run: "artifacts/diffra/ci-run.json" }
+
+  # Once a night, from deep-report.yml.
+  coverage:
+    type: diffra/coverage@1
+    from: { cobertura: "artifacts/coverage/*.xml" }
+    workflow: .github/workflows/deep-report.yml
+  mutants:
+    type: diffra/findings@1
+    from: { stryker: "artifacts/mutation/**/mutation-report.json" }
+    workflow: .github/workflows/deep-report.yml
+  speed:
+    type: diffra/table@1
+    from: { hyperfine: "artifacts/speed/commands.json" }
+    workflow: .github/workflows/deep-report.yml
+  profile:
+    type: diffra/flamegraph@1
+    from: { speedscope: "artifacts/profile/*.speedscope.json" }
+    workflow: .github/workflows/deep-report.yml
+
+projects:
+  main:
+    datasets:
+      tests: recommended
+      serverTests: recommended
+      pageTests: recommended
+      analysis: recommended
+      package: recommended
+      packageContents: recommended
+      pages: recommended
+      lines: shown
+      architecture: recommended
+      packages: recommended
+      serverPackages: recommended
+      schemas: recommended
+      serverApi: recommended
+      serverDatabase: recommended
+      workflows: recommended
+      ciTiming: recommended
+      coverage: recommended
+      mutants: recommended
+      speed: recommended
+      profile: recommended

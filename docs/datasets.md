@@ -509,8 +509,8 @@ Files are keyed by repository-relative path.
 | `files` | Any files a glob matches; their length on disk | |
 | `archive` | The members of ZIP, tar and tar.gz files, such as packages, by their unpacked length | |
 
-`files` takes the option `compress`, `gzip` or `brotli`, to measure what a browser downloads. Both take
-`ignore`, a pattern removed from each name, such as the content hash a bundler adds.
+`files` takes the option `compress`, `gzip` or `brotli`, to measure what a browser downloads. Brotli takes a few seconds for each MB, so read the `.br` files instead
+where a build already writes them. Both take `ignore`, a pattern removed from each name, such as the content hash a bundler adds.
 
 ### Default fields
 
@@ -719,6 +719,22 @@ Formalises a strict JSON Graph Format v2.1 + SCIP profile (`schemas/arch-graph-v
 | `scip` | Binary SCIP Protobuf index (`scip.proto`, zero-dependency wire decoder) | `scip-symbol` |
 | `depcruise` | `dependency-cruiser --output-type json` (`cruise-result.schema.json`) | `compiler-module` |
 | `go-list` | `go list -json ./...` concatenated JSON package stream | `compiler-package` |
+| `dotnet-projects` | `csproj`, `fsproj` and `vbproj` files, read as XML and not evaluated. A project is known by its name | `compiler-module` |
+
+### Layers
+
+A JGF document says which layer a module is in. For the other formats the option `layers` does, the highest layer
+first, each with globs of paths or, where a module has no path, of names:
+
+```yaml
+architecture:
+  type: diffra/arch-graph@1
+  from: { dotnet-projects: "src/**/*.csproj" }
+  options: { layers: "apps = src/Cli/**, src/Web/**; core = src/Core/**" }
+```
+
+A dependency on a higher layer is a violation. A module that no layer covers is counted in
+`unassignedNodeCount`.
 
 ### Limits and budgets
 
@@ -750,6 +766,7 @@ Safety limits follow the common rules (64 MiB per file, 256 MiB total, no symlin
 | `scip` | `diffra/arch-graph@1` | SCIP binary Protobuf (`scip.proto`) | Core |
 | `depcruise` | `diffra/arch-graph@1` | `dependency-cruiser --output-type json` | Core |
 | `go-list` | `diffra/arch-graph@1` | `go list -json ./...` | Core |
+| `dotnet-projects` | `diffra/arch-graph@1` | .NET project files | Core |
 
 Proposed beyond the decisions: the type names `diffra/ci-timing@1` and `diffra/files@1`, the
 converter names `openmetrics`, `parquet`, `ci-run` and `collapsed`, none of which the root file

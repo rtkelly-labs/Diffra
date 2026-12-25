@@ -67,12 +67,11 @@ window of recent history rather than one earlier value.
 
 ## Diffra uses Diffra
 
-Diffra installs itself the way an adopter does: the same root file, the same Action and
-collecting job, within the same wiring limits. Capabilities that no adopter has yet, such as
-visual comparison, run in a separate lane that never fails the build. The converters are
-benchmarked here on real input. Until the root file and the Action exist, this repository's own
-evaluation uses the scripts in `scripts/`; they are retired when the adopter's path can replace
-them.
+Diffra installs itself the way an adopter does: the same root file, the same Action and collecting
+job. [Diffra on Diffra](dogfooding.md) lists what it measures here, on each pull request and each
+night. Capabilities that no adopter has yet, such as visual comparison, run in a separate lane that
+never fails the build. An older gate on the package's size keeps using the scripts in `scripts/`,
+because it decides with an earlier build of Diffra that a change cannot influence.
 
 ## Who it is for first
 

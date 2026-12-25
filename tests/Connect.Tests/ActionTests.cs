@@ -8,6 +8,9 @@ namespace Diffra.Connect.Tests;
 /// <summary>What <c>action.yml</c> must keep to, since a repository runs it with its own credential.</summary>
 public static partial class ActionTests
 {
+    private static readonly string[] Recording = [".github/workflows/ci.yml", ".github/workflows/deep-report.yml"];
+    private static readonly string[] Naming = ["datasets", "timing"];
+
     public static void Add(Suite suite)
     {
         ArgumentNullException.ThrowIfNull(suite);
@@ -15,6 +18,7 @@ public static partial class ActionTests
             .Test("every action it uses is pinned to a commit", Pinned)
             .Test("no expression is written into a script", Scripts)
             .Test("every input is used and documented", Inputs)
+            .Test("every dataset of this repository is recorded by the workflow it belongs to", Recorded)
             .Test("a build uses the SDK that global.json names", Sdk);
     }
 
@@ -50,6 +54,25 @@ public static partial class ActionTests
             Check.Contains($"`{output.Name}`", page);
         }
     }
+
+    private static void Recorded()
+    {
+        using var root = YamlJson.Convert(File.ReadAllBytes(Path.Combine(TemporaryFolder.Repository(), "diffra.yml")));
+        var declared = root.RootElement[0].GetProperty("datasets").EnumerateObject()
+            .Select(dataset => (dataset.Value.TryGetProperty("workflow", out var workflow) ? workflow.GetString()! : ".github/workflows/ci.yml") + " " + dataset.Name);
+        var recorded = Recording.SelectMany(file => Uses(file)
+            .SelectMany(step => Naming.SelectMany(input => step.TryGetProperty(input, out var names) ? names.GetString()!.Split(' ', StringSplitOptions.RemoveEmptyEntries) : []))
+            .Select(name => file + " " + name));
+        Check.Equal(string.Join('\n', declared.Order(StringComparer.Ordinal)), string.Join('\n', recorded.Order(StringComparer.Ordinal)));
+    }
+
+    // The inputs of every step of a workflow that runs this repository's own action.
+    private static IEnumerable<JsonElement> Uses(string workflow) =>
+        YamlJson.Convert(File.ReadAllBytes(Path.Combine(TemporaryFolder.Repository(), workflow))).RootElement[0].GetProperty("jobs").EnumerateObject()
+            .Where(job => job.Value.TryGetProperty("steps", out _))
+            .SelectMany(job => job.Value.GetProperty("steps").EnumerateArray())
+            .Where(step => step.TryGetProperty("uses", out var uses) && uses.GetString() == "./")
+            .Select(step => step.GetProperty("with"));
 
     // global.json allows no other version, and a runner's image may have a newer one alone.
     private static void Sdk()

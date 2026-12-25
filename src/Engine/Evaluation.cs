@@ -67,15 +67,22 @@ public sealed class Evaluation
         var newest = input.Records.MaxBy(record => record.Time)!;
         var point = Point();
         Inputs(point);
-        foreach (var finding in input.Records.SelectMany(record => record.Findings))
+        var merged = input.Records.SelectMany(record => record.Findings).ToList();
+
+        // A dataset that is missing because its entry was rejected is one problem, told with its reason.
+        var reasons = merged.Where(finding => finding.Kind == MergeFindingKind.Rejected).Select(finding => finding.Message.Split(" was rejected in job ")[0] + " was not collected.").ToHashSet(StringComparer.Ordinal);
+        var missing = merged.Where(finding => finding.Kind == MergeFindingKind.NotCollected).Select(finding => finding.Message).ToHashSet(StringComparer.Ordinal);
+        foreach (var finding in merged.Where(finding => finding.Kind != MergeFindingKind.NotCollected || !reasons.Contains(finding.Message)))
         {
             var kind = finding.Kind switch
             {
                 MergeFindingKind.NotCollected => FindingKind.NotCollected,
                 MergeFindingKind.CollectionFailed => FindingKind.CollectionFailed,
+                MergeFindingKind.Rejected when missing.Contains(finding.Message.Split(" was rejected in job ")[0] + " was not collected.") => FindingKind.NotCollected,
                 _ => FindingKind.Merge,
             };
-            findings.Add(new Finding(Id(kind.ToString(), finding.Message), Enforcement.Status(finding.Kind) ?? "changed", kind, finding.Message));
+            var status = kind == FindingKind.NotCollected ? Enforcement.Status(MergeFindingKind.NotCollected) : Enforcement.Status(finding.Kind);
+            findings.Add(new Finding(Id(kind.ToString(), finding.Message), status ?? "changed", kind, finding.Message));
         }
 
         if (point.Kind == PointKind.None)

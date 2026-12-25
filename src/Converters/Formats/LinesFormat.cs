@@ -31,7 +31,7 @@ internal sealed class LinesFormat() : FormatConverter("lines", DatasetCatalog.Ta
     public override ConverterResult Read(string root, string glob, ConverterContext context)
     {
         var problems = new List<string>();
-        var match = SourceFiles.Find(root, glob, problems, MaximumFiles);
+        var match = SourceFiles.Find(root, glob, problems, MaximumFiles, Excluded(context));
         if (match is null || problems.Count > 0)
         {
             return new ConverterResult([], null, problems);
@@ -78,12 +78,15 @@ internal sealed class LinesFormat() : FormatConverter("lines", DatasetCatalog.Ta
         count.Write(output, context.Columns ?? DefaultColumns);
     }
 
+    private static List<string[]> Excluded(ConverterContext context) =>
+        [.. (context.Options.GetValueOrDefault("exclude") ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(glob => glob.Split('/'))];
+
     private sealed class Counting(ConverterContext context)
     {
         private readonly string under = (context.Options.GetValueOrDefault("under") ?? string.Empty).Trim('/');
         private readonly int depth = int.TryParse(context.Options.GetValueOrDefault("depth") ?? "1", NumberStyles.None, CultureInfo.InvariantCulture, out var depth) ? depth : throw new ConverterException("The option 'depth' is a whole number of folders.");
         private readonly bool byLanguage = context.Options.GetValueOrDefault("byLanguage") != "false";
-        private readonly List<string[]> excluded = [.. (context.Options.GetValueOrDefault("exclude") ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(glob => glob.Split('/'))];
+        private readonly List<string[]> excluded = Excluded(context);
         private readonly SortedDictionary<string, long[]> areas = new(StringComparer.Ordinal);
         private readonly StringBuilder manifest = new();
         private int unknown;

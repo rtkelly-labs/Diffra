@@ -100,7 +100,11 @@ public static class MergeCommandTests
         Equal(2, run.Merge(withCommit: false).ExitCode);
         Equal(2, run.Merge(withCommit: false, "--commit", "abc").ExitCode);
         Equal(2, RecordCommandTests.RunCli(run.Directory, new Dictionary<string, string>(), "merge", "--root-file", Path.Combine(run.Directory, "missing.yml"), "--commit", Commit, "--entries", run.Entries, "-o", run.Output).ExitCode);
-        Equal(2, RecordCommandTests.RunCli(run.Directory, new Dictionary<string, string>(), "merge", "--commit", Commit, "--entries", run.Entries, "-o", run.Output).ExitCode);
+
+        // A repository of its own: this one has a root file, which would be found.
+        var bare = Path.Combine(run.Directory, "bare");
+        Directory.CreateDirectory(Path.Combine(bare, ".git"));
+        Equal(2, RecordCommandTests.RunCli(bare, new Dictionary<string, string>(), "merge", "--commit", Commit, "--entries", run.Entries, "-o", run.Output).ExitCode);
         Equal(2, run.Merge("--root-file", run.RootFilePath).ExitCode);
         Equal(2, run.Merge("--entries", Path.Combine(run.Directory, "nowhere")).ExitCode);
         Equal(2, run.Merge("--colour", "red").ExitCode);

@@ -22,7 +22,7 @@ internal static partial class SourceFiles
     /// safety limit, no file at all, or a file name an entry cannot hold, in that order. Returns <see langword="null"/> when the glob itself is
     /// refused.
     /// </summary>
-    public static FileGlobMatch? Find(string root, string glob, List<string> problems, int maximumFiles = MaximumFiles)
+    public static FileGlobMatch? Find(string root, string glob, List<string> problems, int maximumFiles = MaximumFiles, IReadOnlyList<string[]>? excluded = null)
     {
         var segments = FileGlob.Parse(glob, out var problem);
         if (segments is null)
@@ -31,7 +31,7 @@ internal static partial class SourceFiles
             return null;
         }
 
-        var match = FileGlob.Match(root, segments, maximumFiles);
+        var match = FileGlob.Match(root, segments, maximumFiles, excluded);
         foreach (var link in match.Links)
         {
             problems.Add($"'{Display(link)}' is a link. Links are not followed, so that no file outside the repository is read; it was not read.");
@@ -51,7 +51,8 @@ internal static partial class SourceFiles
             var folders = match.LinkedFolders == 0
                 ? string.Empty
                 : $" {match.LinkedFolders.ToString(CultureInfo.InvariantCulture)} linked {(match.LinkedFolders == 1 ? "folder was" : "folders were")} not searched.";
-            problems.Add($"No file matches '{glob}'.{folders}");
+            var braces = glob.Contains('{', StringComparison.Ordinal) ? " A glob has '*', '?' and '**'; braces stand for themselves." : string.Empty;
+            problems.Add($"No file matches '{glob}'.{folders}{braces}");
         }
 
         foreach (var path in match.Files.Where(path => !IsSafePath(path)))

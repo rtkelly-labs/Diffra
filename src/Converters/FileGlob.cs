@@ -1,3 +1,4 @@
+using Diffra.Converters.Formats;
 using System.Text;
 
 namespace Diffra.Converters;
@@ -106,13 +107,14 @@ public static class FileGlob
 
     /// <summary>
     /// The files under <paramref name="root"/> that the glob's segments match, stopping once more
-    /// than <paramref name="limit"/> files are found.
+    /// than <paramref name="limit"/> files are found. What <paramref name="excluded"/> matches is not
+    /// looked at, and neither is a folder that one of them ending in <c>**</c> matches.
     /// </summary>
-    public static FileGlobMatch Match(string root, IReadOnlyList<string> segments, int limit)
+    public static FileGlobMatch Match(string root, IReadOnlyList<string> segments, int limit, IReadOnlyList<string[]>? excluded = null)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(segments);
-        var search = new Search(segments, limit);
+        var search = new Search(segments, limit, excluded ?? []);
         search.Walk(new DirectoryInfo(root), string.Empty, 0);
         var files = search.Files.ToList();
         files.Sort(StringComparer.Ordinal);
@@ -165,7 +167,7 @@ public static class FileGlob
     private static bool IsLink(FileSystemInfo info) =>
         info.LinkTarget is not null || (info.Attributes & FileAttributes.ReparsePoint) != 0;
 
-    private sealed class Search(IReadOnlyList<string> segments, int limit)
+    private sealed class Search(IReadOnlyList<string> segments, int limit, IReadOnlyList<string[]> excluded)
     {
         public HashSet<string> Files { get; } = new(StringComparer.Ordinal);
 
@@ -262,6 +264,17 @@ public static class FileGlob
             }
         }
 
+        private bool Excluded(string path, bool folder)
+        {
+            if (excluded.Count == 0)
+            {
+                return false;
+            }
+
+            var parts = path.Split('/');
+            return excluded.Any(glob => (!folder || glob[^1] == "**") && PathGlob.IsMatch(glob, parts));
+        }
+
         // The entries of a folder, leaving out .git: a repository's folder, or the file a linked
         // worktree or a submodule has. A folder that cannot be listed is noted, so that a total is
         // never quietly short; a folder that does not exist simply has none.
@@ -269,7 +282,7 @@ public static class FileGlob
         {
             try
             {
-                return directory.EnumerateFileSystemInfos("*", Options).Where(entry => entry.Name != ".git").ToList();
+                return directory.EnumerateFileSystemInfos("*", Options).Where(entry => entry.Name != ".git" && !Excluded(prefix + entry.Name, entry is DirectoryInfo)).ToList();
             }
             catch (DirectoryNotFoundException)
             {

@@ -81,12 +81,6 @@ public static class StructuredNumericComparator
 {
     public const string DeltaSchema = "https://diffra.dev/schemas/delta-v1.schema.json";
 
-    private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        WriteIndented = false
-    };
-
     /// <summary>
     /// Compares numeric leaves by JSON Pointer path. Evidence type, version, scope and methodology
     /// must match exactly; malformed or unsupported value shapes return an inconclusive delta.
@@ -398,23 +392,13 @@ public static class StructuredNumericComparator
         DeltaProvenance provenance,
         string? message)
     {
-        var projection = new
-        {
-            schema = DeltaSchema,
-            status,
-            typeResolution,
-            baselineId,
-            candidateEvidenceId,
-            comparator,
-            changes,
-            provenance,
-            message
-        };
-        var projectionBytes = JsonSerializer.SerializeToUtf8Bytes(projection, SerializerOptions);
+        // The ID is of everything but itself; a null is not written.
+        var document = new DeltaDocument(DeltaSchema, null!, status, typeResolution, baselineId, candidateEvidenceId, comparator, changes, provenance, message);
+        var projectionBytes = JsonSerializer.SerializeToUtf8Bytes(document, DocumentContext.Default.DeltaDocument);
         var canonical = CanonicalJson.Canonicalize(projectionBytes);
         var framed = Encoding.UTF8.GetBytes("diffra/v1\0delta\0").Concat(canonical).ToArray();
         var id = $"sha256:{Convert.ToHexStringLower(SHA256.HashData(framed))}";
-        return new DeltaDocument(DeltaSchema, id, status, typeResolution, baselineId, candidateEvidenceId, comparator, changes, provenance, message);
+        return document with { Id = id };
     }
 
     private sealed record NumericMetric(decimal Value, string? Unit);

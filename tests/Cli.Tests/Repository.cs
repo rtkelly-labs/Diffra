@@ -61,8 +61,13 @@ public sealed class Repository : IDisposable
     /// <summary>Runs the program with text on its standard input.</summary>
     public Ran Feed(string? input, params string[] arguments)
     {
-        var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = input is not null };
-        start.ArgumentList.Add(Program);
+        var native = !Tested.EndsWith(".dll", StringComparison.Ordinal);
+        var start = new ProcessStartInfo(native ? Tested : "dotnet") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = input is not null };
+        if (!native)
+        {
+            start.ArgumentList.Add(Tested);
+        }
+
         foreach (var argument in arguments)
         {
             start.ArgumentList.Add(argument);
@@ -99,6 +104,9 @@ public sealed class Repository : IDisposable
 #else
     private const string Configuration = "Release";
 #endif
+
+    /// <summary>The program under test. CI also names a native build here, which must do all that this one does.</summary>
+    internal static string Tested => System.Environment.GetEnvironmentVariable("DIFFRA_TEST_PROGRAM") is { Length: > 0 } native ? native : Program;
 
     internal static string Program => Path.Combine(TemporaryFolder.Repository(), "src", "Cli", "bin", Configuration, "net10.0", "Diffra.Cli.dll");
 }

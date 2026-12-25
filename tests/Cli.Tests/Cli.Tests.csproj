@@ -14,5 +14,6 @@
     <ProjectReference Include="../../src/RootFile/Diffra.RootFile.csproj" />
     <ProjectReference Include="../../src/Cli/Diffra.Cli.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/Connect/Diffra.Connect.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/Serve/Diffra.Serve.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

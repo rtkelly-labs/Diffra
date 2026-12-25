@@ -51,7 +51,8 @@ designed but not built. Anything else is said in words.
 | HTML, JSON and Markdown reports (`report`) | CLI | `Reporting.cs` | |
 | One result as a comment, summary, page, agent text, SARIF, JUnit, metrics and more (`show`) | CLI | [`docs/outputs.md`](outputs.md), `src/Reports/`, `schemas/result-v1.schema.json` | [0006](adr/0006-pr-output-and-attention-levels.md) |
 | Content-addressed store and portable bundles (`bundle`) | CLI | `ContentAddressedStore.cs`, `EvidenceBundle.cs` | |
-| Review bundle and local server (`present`) | CLI | `PresentationBundle.cs`, `src/Cli/PresentCommand.cs` | |
+| Review bundle and local server (`present`) | CLI; the server is a separate program | `PresentationBundle.cs`, `src/Cli/PresentCommand.cs`, `src/Serve/` | [0015](adr/0015-a-native-cli.md) (proposed) |
+| Native build of the CLI | Tested on Linux x64; the other four platforms are built by the deep tier, not run yet | `src/Cli/OtherProgram.cs`, `.github/workflows/deep.yml` | [0015](adr/0015-a-native-cli.md) (proposed) |
 | Diffra on Diffra | CI, through the Action; the older package size gate stays | [`docs/dogfooding.md`](dogfooding.md), `diffra.yml`, `scripts/RunDogfood.cs` | [0001](adr/0001-mission-and-scope.md) |
 | Enforcement setting `fail-on` | CLI, in `compare` and `merge` | `Enforcement.cs` | [0005](adr/0005-surface-do-not-enforce.md) |
 | Git merge-base baseline resolver | Library | `GitBaselineResolver.cs` | [0003](adr/0003-comparison-history-and-noise.md) |

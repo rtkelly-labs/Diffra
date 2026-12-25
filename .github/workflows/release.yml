@@ -150,11 +150,26 @@ jobs:
           mkdir -p artifacts
           dotnet pack src/Cli/Diffra.Cli.csproj --configuration Release -o artifacts
           dotnet pack src/Connect/Diffra.Connect.csproj --configuration Release -o artifacts
+          dotnet pack src/Serve/Diffra.Serve.csproj --configuration Release -o artifacts
+
+      # `diffra` itself is native. The deep tier built it on each platform and tried it there.
+      - name: Download the native archives
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: diffra-native-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Require an archive for every platform
+        run: |
+          for file in linux-x64.tar.gz linux-arm64.tar.gz osx-x64.tar.gz osx-arm64.tar.gz win-x64.zip; do
+            [ -s "artifacts/diffra-${DIFFRA_VERSION}-${file}" ] || { echo "::error::There is no diffra-${DIFFRA_VERSION}-${file}."; exit 1; }
+          done
 
       - name: Publish self-contained single-file archives
         run: |
           rids=("linux-x64" "linux-arm64" "osx-x64" "osx-arm64" "win-x64")
-          programs=("diffra:Cli" "diffra-connect:Connect" "diffra-parquet:Parquet")
+          programs=("diffra-connect:Connect" "diffra-parquet:Parquet" "diffra-serve:Serve")
 
           for rid in "${rids[@]}"; do
             for program in "${programs[@]}"; do
@@ -191,7 +206,7 @@ jobs:
             done
           done
 
-      - name: Smoke test linux-x64 self-contained binary
+      - name: Smoke test linux-x64 archives
         run: |
           archive="artifacts/diffra-${DIFFRA_VERSION}-linux-x64.tar.gz"
           mkdir -p temp/smoke-selfcontained

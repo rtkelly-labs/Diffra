@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Shows a review bundle in a browser for `diffra present serve`, in a program of its own so that the
+    CLI needs no web framework (docs/adr/0015-a-native-cli.md).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Diffra.Serve</AssemblyName>
+    <RootNamespace>Diffra.Serve</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>diffra-serve</ToolCommandName>
+    <PackageId>Diffra.Serve</PackageId>
+    <Description>Serves a Diffra review bundle on this machine, for diffra present serve.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

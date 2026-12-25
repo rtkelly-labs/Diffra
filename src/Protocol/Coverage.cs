@@ -46,7 +46,7 @@ public sealed record CoveragePayload(
         var filesArray = new JsonArray();
         foreach (var file in sortedFiles)
         {
-            filesArray.Add(new JsonObject
+            filesArray.Add((JsonNode)new JsonObject
             {
                 ["path"] = file.Path,
                 ["lines"] = ToCounterNode(file.Lines),

@@ -8,11 +8,13 @@
     <PackageId>Diffra.Cli</PackageId>
     <Description>Shows what a change does to everything CI measures: tests, findings, coverage, sizes, benchmarks and more.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Releases are native. Reflection for JSON is off here too, so that every test finds what a native build lacks. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="\" />
     <EmbeddedResource Include="../../schemas/root-file-v1.schema.json" LogicalName="root-file-v1.schema.json" />
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Converters/Diffra.Converters.csproj" />
     <ProjectReference Include="../Engine/Diffra.Engine.csproj" />
     <ProjectReference Include="../History/Diffra.History.csproj" />
@@ -20,4 +22,10 @@
     <ProjectReference Include="../Reports/Diffra.Reports.csproj" />
     <ProjectReference Include="../RootFile/Diffra.RootFile.csproj" />
   </ItemGroup>
+  <!-- Symbols were a third of the package, for line numbers in the trace of a crash. A build from source has them. -->
+  <Target Name="LeaveOutSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>

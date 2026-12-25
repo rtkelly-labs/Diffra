@@ -298,7 +298,9 @@ directory must be empty, absent, or a previous presentation output (one containi
 and `index.html`); a previous output is replaced, so do not keep inputs inside it.
 
 `serve` listens on `127.0.0.1` only (port 5055 by default), rejects requests for any other host,
-and sends a strict Content-Security-Policy.
+and sends a strict Content-Security-Policy. It is a separate program, so that `diffra` needs no web framework. Install
+it with `dotnet tool install --global Diffra.Serve`, or put `diffra-serve` of a release on `PATH`; `DIFFRA_SERVE` names
+another path.
 
 ## `arch`
 

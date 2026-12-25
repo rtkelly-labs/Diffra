@@ -2,10 +2,10 @@
   "about": "Every package and framework reference in this repository, each one reviewed. A reference that is not listed here fails the protocol tests, and so does an entry here that no project uses. Add an entry, with the reason, in the same pull request that adds the reference. See docs/adr/0009-dependencies-and-extensions.md.",
   "references": [
     {
-      "project": "src/Cli/Diffra.Cli.csproj",
+      "project": "src/Serve/Diffra.Serve.csproj",
       "kind": "FrameworkReference",
       "name": "Microsoft.AspNetCore.App",
-      "reason": "The web server behind `present`. The plan moves it out of the CI build into a local build."
+      "reason": "The web server behind `present serve`, in the separate program diffra-serve (ADR 0015). The CLI does not reference it."
     },
     {
       "project": "src/RootFile/Diffra.RootFile.csproj",

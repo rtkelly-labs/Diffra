@@ -43,7 +43,7 @@ public sealed record TimeSeriesProjection(
                 ["value"] = p.Value,
             };
             if (!string.IsNullOrEmpty(p.Tag)) obj["tag"] = p.Tag;
-            pointsArray.Add(obj);
+            pointsArray.Add((JsonNode)obj);
         }
 
         var root = new JsonObject

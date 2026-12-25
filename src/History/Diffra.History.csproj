@@ -8,6 +8,7 @@
     <AssemblyName>Diffra.History</AssemblyName>
     <RootNamespace>Diffra.History</RootNamespace>
     <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Engine/Diffra.Engine.csproj" />

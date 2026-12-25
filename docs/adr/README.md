@@ -22,6 +22,7 @@ table says what exists today.
 | [0012](0012-one-companion-for-every-host.md) | One companion program for every host (proposed) |
 | [0013](0013-an-optional-server-and-pages.md) | An optional server and its pages (proposed) |
 | [0014](0014-what-1-0-promises.md) | What 1.0 promises (proposed) |
+| [0015](0015-a-native-cli.md) | A native CLI, and separate programs in place of loaded modules (proposed) |
 
 The terms used here (dataset, project, record, bundle, history, comparison, rule, finding,
 attention level) are defined in the [glossary](../glossary.md).

@@ -36,7 +36,7 @@ public sealed record ComplexityPayload(
         var methodsArray = new JsonArray();
         foreach (var m in Methods.OrderBy(m => m.MethodId, StringComparer.Ordinal))
         {
-            methodsArray.Add(new JsonObject
+            methodsArray.Add((JsonNode)new JsonObject
             {
                 ["methodId"] = m.MethodId,
                 ["complexity"] = m.Complexity,
@@ -47,7 +47,7 @@ public sealed record ComplexityPayload(
         var outliersArray = new JsonArray();
         foreach (var m in Summary.Outliers.OrderBy(m => m.MethodId, StringComparer.Ordinal))
         {
-            outliersArray.Add(new JsonObject
+            outliersArray.Add((JsonNode)new JsonObject
             {
                 ["methodId"] = m.MethodId,
                 ["complexity"] = m.Complexity,

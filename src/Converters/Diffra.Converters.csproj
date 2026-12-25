@@ -11,6 +11,7 @@
     <RootNamespace>Diffra.Converters</RootNamespace>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Protocol/Diffra.Protocol.csproj" />

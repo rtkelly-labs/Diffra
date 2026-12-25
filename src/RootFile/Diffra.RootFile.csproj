@@ -8,6 +8,7 @@
     <AssemblyName>Diffra.RootFile</AssemblyName>
     <RootNamespace>Diffra.RootFile</RootNamespace>
     <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Protocol/Diffra.Protocol.csproj" />

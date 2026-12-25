@@ -59,7 +59,7 @@ public static class DeliveryIndex
             };
             if (asset.Path is not null) node["path"] = asset.Path;
             if (asset.SourceUrl is not null) node["sourceUrl"] = asset.SourceUrl;
-            assetsArray.Add(node);
+            assetsArray.Add((JsonNode)node);
         }
 
         var unsigned = new JsonObject
@@ -147,7 +147,7 @@ public static class DeliveryIndex
         var array = new JsonArray();
         foreach (var item in sorted)
         {
-            array.Add(new JsonObject
+            array.Add((JsonNode)new JsonObject
             {
                 ["digest"] = item.Digest,
                 ["id"] = item.Id,

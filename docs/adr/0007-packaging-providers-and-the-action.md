@@ -39,5 +39,6 @@ intended direction.
 
 `action.yml` is at the root of this repository (decision 6). It downloads a release, or builds the commit it was
 checked out at. `src/Connect/` is the companion of decision 4, named `diffra-connect` rather than `diffra-github`;
-[0012](0012-one-companion-for-every-host.md) proposes that. The CLI still includes the web server of `present`, so the
-two builds of decision 1 do not exist. The .NET tool package and archives for five platforms are the release forms.
+[0012](0012-one-companion-for-every-host.md) proposes that. The web server of `present` is the separate program
+`diffra-serve`, so there is one build of the CLI, without it; [0015](0015-a-native-cli.md) proposes that, and native
+archives. The .NET tool package and archives for five platforms are the release forms.

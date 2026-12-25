@@ -522,12 +522,46 @@ jobs:
           docker run --rm -v "$PWD:/work:ro" diffra show examples/result --format agent
           docker run --rm --entrypoint diffra-connect diffra hosts
 
+  # A release ships `diffra` as a native build, so the whole suite of its commands runs on one here too.
+  native:
+    name: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Compile diffra ahead of time
+        run: dotnet publish src/Cli/Diffra.Cli.csproj --configuration Release -r linux-x64 -p:PublishAot=true -p:PackAsTool=false -o artifacts/native
+
+      # A binary runs only where the C library is at least as new as what it asks for. 2.34 is that of
+      # Ubuntu 22.04, Debian 12 and RHEL 9 (docs/adr/0015-a-native-cli.md).
+      - name: Check which systems it runs on
+        run: |
+          needs="$(objdump -T artifacts/native/Diffra.Cli | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"
+          echo "It needs $needs and is $(stat -c %s artifacts/native/Diffra.Cli) bytes."
+          [ "$(printf '%s\n' "$needs" GLIBC_2.34 | sort -V | tail -1)" = GLIBC_2.34 ] || { echo "::error::It needs a C library newer than 2.34."; exit 1; }
+
+      - name: Test its commands
+        env:
+          DIFFRA_TEST_PROGRAM: ${{ github.workspace }}/artifacts/native/Diffra.Cli
+        run: dotnet run --project tests/Cli.Tests/Cli.Tests.csproj --configuration Release
+
   # The required check. It passes only when every shallow-tier job passes, so a new
   # shallow job is added to this list rather than to the repository ruleset.
   build:
     name: build
     if: always()
-    needs: [lint, compile, schema-fixtures, jcs-differential, properties, regression-corpus, dogfood, container, server, web, diffra]
+    needs: [lint, compile, schema-fixtures, jcs-differential, properties, regression-corpus, dogfood, container, native, server, web, diffra]
     runs-on: ubuntu-latest
     steps:
       - name: Require every shallow-tier job to pass

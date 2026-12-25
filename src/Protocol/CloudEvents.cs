@@ -108,8 +108,7 @@ public sealed record DiffraCloudEvent(
         ArgumentNullException.ThrowIfNull(assessment);
         ArgumentException.ThrowIfNullOrWhiteSpace(repo);
 
-        var dataJson = JsonSerializer.Serialize(assessment);
-        var dataObject = JsonNode.Parse(dataJson)!.AsObject();
+        var dataObject = JsonSerializer.SerializeToNode(assessment, DocumentContext.Default.AssessmentDocument)!.AsObject();
         var source = $"diffra://repo/{repo}/assessment";
 
         return new DiffraCloudEvent(

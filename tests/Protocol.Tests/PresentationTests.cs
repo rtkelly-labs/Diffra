@@ -190,6 +190,7 @@ public static class PresentationTests
             RedirectStandardError = true,
             UseShellExecute = false
         };
+        start.Environment["DIFFRA_SERVE"] = cli.Replace("Cli", "Serve", StringComparison.Ordinal);
         start.ArgumentList.Add(cli);
         start.ArgumentList.Add("present");
         start.ArgumentList.Add("serve");

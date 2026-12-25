@@ -14,7 +14,8 @@ public static partial class ActionTests
         suite.Group("action")
             .Test("every action it uses is pinned to a commit", Pinned)
             .Test("no expression is written into a script", Scripts)
-            .Test("every input is used and documented", Inputs);
+            .Test("every input is used and documented", Inputs)
+            .Test("a build uses the SDK that global.json names", Sdk);
     }
 
     private static void Pinned()
@@ -48,6 +49,18 @@ public static partial class ActionTests
         {
             Check.Contains($"`{output.Name}`", page);
         }
+    }
+
+    // global.json allows no other version, and a runner's image may have a newer one alone.
+    private static void Sdk()
+    {
+        var text = Read("action.yml");
+        Check.Contains("\"disable\"", Read("global.json"));
+        Check.Contains("dotnet-version: ${{ steps.find.outputs.sdk }}", text);
+        Check.Contains("\"$SOURCE/global.json\"", text);
+        Check.True(text.IndexOf("cd \"$SOURCE\"\n", StringComparison.Ordinal) is var folder and > 0 && folder < text.IndexOf("dotnet publish", StringComparison.Ordinal), "the build runs in Diffra's own folder");
+        var version = JsonDocument.Parse(Read("global.json")).RootElement.GetProperty("sdk").GetProperty("version").GetString();
+        Check.Contains($"dotnet/sdk:{version} AS build", Read("integrations/docker/Dockerfile"));
     }
 
     private static JsonElement Root() => YamlJson.Convert(File.ReadAllBytes(Path.Combine(TemporaryFolder.Repository(), "action.yml"))).RootElement[0];

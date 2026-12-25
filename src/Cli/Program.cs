@@ -53,6 +53,28 @@ static int Run(string[] arguments)
         return ArchCommand.Run(arguments[1..]);
     }
 
+    Func<string[], int>? command = arguments[0] switch
+    {
+        "init" => InitCommand.Run,
+        "check" => CheckCommand.Run,
+        "converters" => ConvertCommand.List,
+        "convert" => ConvertCommand.Run,
+        "compare" => CompareCommand.Run,
+        "history" => HistoryCommand.Run,
+        "trend" => TrendCommand.Run,
+        _ => null,
+    };
+    if (command is not null)
+    {
+        return command(arguments[1..]);
+    }
+
+    if (arguments[0] is "--version")
+    {
+        Console.WriteLine(Common.ToolVersion);
+        return 0;
+    }
+
     if (!string.Equals(arguments[0], "report", StringComparison.Ordinal))
     {
         Console.Error.WriteLine($"Unknown command '{arguments[0]}'.");
@@ -210,7 +232,12 @@ static void WriteAtomically(string outputPath, string contents)
 
 static void PrintUsage()
 {
-    Console.Error.WriteLine("Usage: diffra <record|merge|collect|diff|eval|report|bundle|present|arch> [options]");
+    Console.Error.WriteLine("Usage: diffra <command> [options]");
+    foreach (var usage in new[] { InitCommand.Usage, CheckCommand.Usage, ConvertCommand.ListUsage, ConvertCommand.Usage, CompareCommand.Usage, HistoryCommand.Usage, TrendCommand.Usage })
+    {
+        Console.Error.WriteLine("  " + usage["Usage: ".Length..]);
+    }
+
     Console.Error.WriteLine("  " + RecordCommand.Usage["Usage: ".Length..]);
     Console.Error.WriteLine("  " + MergeCommand.Usage["Usage: ".Length..]);
     Console.Error.WriteLine("  " + ArchCommand.Usage["Usage: ".Length..]);

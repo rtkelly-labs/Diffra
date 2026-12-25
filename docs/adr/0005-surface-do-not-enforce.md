@@ -47,9 +47,8 @@ is an agent asked to make CI pass, and branch protection already decides what bl
 
 ## Current code
 
-`eval` exits 3 for `fail`, `needs-review` or `inconclusive`, and the self-evaluation job fails the
-build on those. `Enforcement` in the protocol library reads `fail-on` and decides whether findings
-fail the step. `diffra merge` calls it with `--fail-on` or `DIFFRA_FAIL_ON` and exits 3 when its
-findings fail the step; nothing else calls it yet. The Baseline reference carries `trusted`, `candidate` and `untrusted` statuses
-and an `approved-main` role; the two-run promotion library code has been removed, and the
-reference's trust fields go with the Baseline reference itself.
+`diffra compare` and `diffra merge` take `--fail-on` or `DIFFRA_FAIL_ON` and exit 3 when a finding meets it;
+`Enforcement` in the protocol library decides that. The default never fails.
+
+`eval` belongs to the earlier design and exits 3 for `fail`, `needs-review` or `inconclusive`. The package size gate
+of this repository uses it.

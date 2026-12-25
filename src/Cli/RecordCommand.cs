@@ -578,7 +578,7 @@ internal static partial class RecordCommand
     }
 
     // The columns the dataset declares, each completed from the converter's default of the same name.
-    private static List<ColumnDefinition>? Columns(RootDataset dataset, FormatConverter converter, List<string> problems)
+    internal static List<ColumnDefinition>? Columns(RootDataset dataset, FormatConverter converter, List<string> problems)
     {
         if (dataset.Columns is null)
         {

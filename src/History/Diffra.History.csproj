@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Keeps commit records and finds the ones to compare with (docs/adr/0004-records-integrity-and-storage.md).
+    It runs git on the local clone and never reaches the network: fetching and pushing are GitRemote's, which
+    only the companion program calls.
+  -->
+  <PropertyGroup>
+    <AssemblyName>Diffra.History</AssemblyName>
+    <RootNamespace>Diffra.History</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Engine/Diffra.Engine.csproj" />
+  </ItemGroup>
+</Project>

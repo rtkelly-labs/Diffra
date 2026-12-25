@@ -27,10 +27,10 @@ internal static class MergeCommand
     private const int MaximumProblems = 1000;
     private const int MaximumReported = 1000;
 
-    internal const string Usage = "Usage: merge [--commit <id>] [--root-file <file>] [--run-dir <dir>] [--entries <dir>]... [-o <file>] [--fail-on never|fail|warn] [--json]";
+    internal const string Usage = "Usage: merge [--commit <id>] [--root-file <file>] [--run-dir <dir>] [--entries <dir>]... [-o <file>] [--workflow <file>] [--fail-on never|fail|warn] [--json]";
 
-    private static readonly string[] Valued = ["commit", "root-file", "run-dir", "entries", "o", "fail-on"];
-    private static readonly string[] Once = ["commit", "root-file", "run-dir", "o", "fail-on"];
+    private static readonly string[] Valued = ["commit", "root-file", "run-dir", "entries", "o", "fail-on", "workflow"];
+    private static readonly string[] Once = ["commit", "root-file", "run-dir", "o", "fail-on", "workflow"];
     private static readonly JsonWriterOptions WriterOptions = new() { Encoder = ReportEncoder(), Indented = true };
 
     private static StringComparison PathComparison =>
@@ -122,12 +122,10 @@ internal static class MergeCommand
 
         try
         {
-            var problems = new Problems();
-            var (entries, files) = ReadAll(folders, problems);
-            var result = EntryMerge.Merge(commit, entries, Expected(rootFile));
+            var (result, files, problems) = Gather(rootFile, commit, folders, given.TryGetValue("workflow", out var workflows) ? workflows[0] : Environment.GetEnvironmentVariable("DIFFRA_WORKFLOW"));
             WriteAtomically(output, result.Entries);
             var failsStep = Enforcement.MergeFailsStep(failOn, result.Findings);
-            Report(commit, output, files, result, problems.Listed, json, failOn, failsStep);
+            Report(commit, output, files, result, problems, json, failOn, failsStep);
             if (failsStep)
             {
                 var counted = Enforcement.Counted(failOn, result.Findings).Count();
@@ -144,17 +142,29 @@ internal static class MergeCommand
         }
     }
 
+    /// <summary>
+    /// Reads the entries files in the folders and merges them. A dataset that names another workflow is not missed
+    /// here; with no <paramref name="workflow"/> every required dataset is expected.
+    /// </summary>
+    internal static (MergeResult Result, int Files, IReadOnlyList<(string Path, string Message)> Problems) Gather(RootFileDocument rootFile, string commit, List<string> folders, string? workflow)
+    {
+        var problems = new Problems();
+        var (entries, files) = ReadAll(folders, problems);
+        return (EntryMerge.Merge(commit, entries, Expected(rootFile, workflow)), files, problems.Listed);
+    }
+
     // What the root file plans for: every required dataset of every project, once for each
     // combination of the listed values of the dimensions it is stratified by. An observed dimension
     // lists no values, so a plan leaves it out and an entry with any value for it matches.
-    private static List<ExpectedEntry> Expected(RootFileDocument rootFile)
+    private static List<ExpectedEntry> Expected(RootFileDocument rootFile, string? workflow)
     {
         var expected = new List<ExpectedEntry>();
         foreach (var project in rootFile.Projects.Values.OrderBy(project => project.Name, StringComparer.Ordinal))
         {
             foreach (var name in project.Datasets.Keys.Order(StringComparer.Ordinal))
             {
-                if (!rootFile.Datasets.TryGetValue(name, out var dataset) || !dataset.Required)
+                if (!rootFile.Datasets.TryGetValue(name, out var dataset) || !dataset.Required
+                    || (dataset.Workflow is { } owner && !string.IsNullOrEmpty(workflow) && owner != workflow))
                 {
                     continue;
                 }
@@ -496,7 +506,7 @@ internal static class MergeCommand
         string output,
         int files,
         MergeResult result,
-        List<(string File, string Message)> problems,
+        IReadOnlyList<(string File, string Message)> problems,
         bool json,
         FailOn failOn,
         bool failsStep)

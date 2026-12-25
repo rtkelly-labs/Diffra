@@ -1,15 +1,22 @@
 # CLI reference
 
-The `diffra` CLI has eight commands. `record` appends one entry to its job's entries file; each
-of the others reads files, validates them, and writes one output atomically. `collect`, `diff`, `eval` and `report` refuse an output path that names one of their
-inputs. `bundle export` replaces its output file, and `present bundle` replaces its output
-directory, so keep those outputs apart from their inputs. This page describes the commands and the
-two hand-written input files, the metrics payload and the rules file. The document shapes the
-commands write are in the [protocol](protocol.md).
+A repository uses these commands, in this order:
+
+| Command | Does |
+| --- | --- |
+| `diffra init` | Writes a first root file from the files the repository tracks |
+| `diffra check` | Says whether the root file, its rules and its converters fit together |
+| `diffra record` | In each job, records one dataset |
+| `diffra compare` | In the last job, compares the commit with the one before and writes the result |
+| `diffra history`, `diffra trend` | Read and look after the [stored records](history.md) |
+| `diffra converters`, `diffra convert` | List the converters, and try one on a file |
+
+`merge` does the first part of `compare` alone. `collect`, `diff`, `eval`, `report` and `bundle` work on
+the documents of the [protocol](protocol.md). Every command reads files and writes its output whole or
+not at all, and none of them uses the network.
 
 Run the CLI from a build with `dotnet run --project src/Cli/Diffra.Cli.csproj -c Release --no-build -- <command>`.
-`diffra --help` prints the usage line for every command; `record`, `merge`, `collect`, `bundle` and
-`present` also accept `--help`.
+`diffra --help` prints the usage line for every command.
 
 ## Exit codes
 
@@ -18,7 +25,7 @@ Run the CLI from a build with `dotnet run --project src/Cli/Diffra.Cli.csproj -c
 | 0 | The command completed. For `eval`, the Assessment outcome is `pass` or `warn`. |
 | 1 | A file or execution error, such as an unreadable path. |
 | 2 | Invalid input: an unknown or repeated option, a malformed document, or a digest mismatch. |
-| 3 | `eval`: the Assessment outcome is `fail`, `needs-review` or `inconclusive`. `merge`: the findings fail the step under `fail-on`. The output is still written. |
+| 3 | `compare`: a finding fails the step under `fail-on`. `eval`: the Assessment outcome is `fail`, `needs-review` or `inconclusive`. `merge`: the findings fail the step under `fail-on`. The output is still written. |
 
 `record` is the exception: it saves invalid input as a rejected entry and exits 0, and exits 1 or
 2 only when it cannot save an entry. `merge` exits 0 whatever the merge finds, unless the adopter sets `fail-on`. See below.
@@ -67,6 +74,38 @@ one that was not collected exits 3 under `warn`, after the output is written. It
 cannot read the entries folders or write its output, and 2 when there is no usable commit, root
 file, run folder, entries folder or output path, or an option is wrong. [Recording a run](record.md#the-collecting-step) gives the
 rules, the limits and the `--json` shape.
+
+A dataset that names a `workflow` is missed only when that workflow merges: give its file name with
+`--workflow` or `DIFFRA_WORKFLOW`. With neither, every required dataset is expected.
+
+## `compare`
+
+Merges the jobs' entries into the commit's record, finds the commit to compare with, judges what changed
+by the project's [rules](rules.md) and writes `result.json` and `record.json`.
+
+```sh
+diffra compare [--commit <id>] [--target <commit-or-branch> | --base <commit>] [--workflow <file>]
+  [--with <record.json>]... [--entries <dir>]... [--run-dir <dir>] [--root-file <file>]
+  [--history-dir <dir> | --history-branch <name>] [--branch <name>] [--store] [-o <dir>]
+  [--fail-on never|fail|warn] [--json]
+```
+
+- `--target` is the branch the change goes to, or `DIFFRA_TARGET`. Without one the commit is compared with
+  its parent, as on the main branch. [History](history.md#the-commit-compared-with) has the rules.
+- `--store` adds the record to the history. A pull request's record is normally not stored.
+- `--with` adds another workflow's record of the same commit. One already in the history is found alone.
+- The output goes to `result` in the run folder unless `-o` names a folder.
+- `DIFFRA_RUN_PROVIDER`, `DIFFRA_RUN_ID`, `DIFFRA_RUN_ATTEMPT`, `DIFFRA_RUN_URL` and `DIFFRA_BRANCH` are kept
+  in the record.
+
+## `convert`
+
+Runs one converter on files and prints the data it would record, with no root file.
+`diffra converters` lists every converter with its dataset type.
+
+```sh
+diffra convert <converter> <path-or-glob> [--type <dataset-type>] [--option <name>=<value>]... [-o <file>]
+```
 
 ## `collect`
 

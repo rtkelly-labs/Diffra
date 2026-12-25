@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Diffra.Engine;
 using Diffra.Protocol;
 using Diffra.Reports;
 
@@ -18,6 +19,7 @@ internal static class Storage
         new("s3", "Amazon S3, Cloudflare R2, MinIO and others like it", "S3_BUCKET AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY [AWS_SESSION_TOKEN] [S3_ENDPOINT] [S3_PREFIX]", AttentionLevel.Quiet, S3),
         new("gcs", "Google Cloud Storage", "GCS_BUCKET GOOGLE_ACCESS_TOKEN [GCS_PREFIX]", AttentionLevel.Quiet, Gcs),
         new("azure-blob", "Azure Blob Storage", "AZURE_BLOB_CONTAINER_URL AZURE_ACCESS_TOKEN [AZURE_BLOB_PREFIX]", AttentionLevel.Quiet, AzureBlob),
+        new("diffra-server", "A Diffra server, with the record and the result", "DIFFRA_SERVER_URL [DIFFRA_SERVER_AUDIENCE] [DIFFRA_ID_TOKEN]", AttentionLevel.Quiet, Server),
     ];
 
     private static async Task<string?> S3(SinkCall call)
@@ -56,6 +58,40 @@ internal static class Storage
         }
 
         return $"{container}/{Key(call, "AZURE_BLOB_PREFIX", "report.html")}";
+    }
+
+    private static async Task<string?> Server(SinkCall call)
+    {
+        var address = call.Need("DIFFRA_SERVER_URL").TrimEnd('/');
+        var api = call.Api(address, Api.Bearer(await IdentityToken(call, address).ConfigureAwait(false)));
+
+        // The record first: a result on the server always has the record it was made from.
+        if (call.Message.Folder is { } folder && Path.Combine(folder, "record.json") is var record && File.Exists(record))
+        {
+            var bytes = await File.ReadAllBytesAsync(record).ConfigureAwait(false);
+            await api.Send(HttpMethod.Post, "api/v1/ingest/records", Events.Bytes(bytes, "application/json")).ConfigureAwait(false);
+        }
+
+        await api.Send(HttpMethod.Post, "api/v1/ingest/results", Events.Bytes(Encoding.UTF8.GetBytes(ResultJson.Write(call.Message.Result)), "application/json")).ConfigureAwait(false);
+        return $"{address}/p/{call.Message.Context.Host}/{call.Message.Repository}/{call.Message.Result.Commit}";
+    }
+
+    /// <summary>A token that proves which run this is. GitHub gives one when asked, and GitLab puts it in a variable.</summary>
+    private static async Task<string> IdentityToken(SinkCall call, string address)
+    {
+        if (call.Variables["DIFFRA_ID_TOKEN"] is { } given)
+        {
+            return given;
+        }
+
+        if (call.Variables["ACTIONS_ID_TOKEN_REQUEST_URL"] is not { } request)
+        {
+            throw new ApiException("This job has no identity token. It needs id-token: write, which a pull request from a fork never gets.");
+        }
+
+        var audience = call.Variables["DIFFRA_SERVER_AUDIENCE"] ?? new Uri(address).GetLeftPart(UriPartial.Authority);
+        var answer = await call.Api($"{request}&audience={Uri.EscapeDataString(audience)}", Api.Bearer(call.Need("ACTIONS_ID_TOKEN_REQUEST_TOKEN"))).Get(string.Empty).ConfigureAwait(false);
+        return answer.GetProperty("value").GetString() ?? throw new ApiException("The CI host gave no identity token.");
     }
 
     /// <summary>An object's name, with each part escaped for an address.</summary>

@@ -68,7 +68,7 @@ says that no change can be attributed. A shallow clone that ends inside the wind
 | --- | --- |
 | `diffra history list` | Lists the newest commits |
 | `diffra history show <commit>` | Prints a commit's records |
-| `diffra history add <record.json>...` | Adds records made elsewhere |
+| `diffra history add <record.json>...` | Adds records made elsewhere. A `.ndjson` file has one on each line, as a [server's](server.md#leaving) export does |
 | `diffra history export <dir>` | Copies the store to a folder |
 | `diffra history prune --keep <n>` | Deletes the records of all but the newest commits |
 | `diffra history rebuild` | Writes the index again |

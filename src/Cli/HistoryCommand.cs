@@ -9,7 +9,7 @@ namespace Diffra.Cli;
 /// <summary><c>diffra history</c>: looks after the store of commit records (docs/history.md#stores).</summary>
 internal static class HistoryCommand
 {
-    internal const string Usage = "Usage: history <list|show <commit>|add <record.json>...|export <dir>|prune --keep <n>|rebuild> [--history-dir <dir> | --history-branch <name>] [--limit <n>] [--json]";
+    internal const string Usage = "Usage: history <list|show <commit>|add <record.json|records.ndjson>...|export <dir>|prune --keep <n>|rebuild> [--history-dir <dir> | --history-branch <name>] [--limit <n>] [--json]";
 
     public static int Run(string[] args) => Common.Run(args, Usage, () =>
     {
@@ -85,10 +85,16 @@ internal static class HistoryCommand
 
     private static int Add(RecordStore store, List<string> paths)
     {
-        store.Add([.. paths.Select(path => CommitRecord.Parse(File.ReadAllBytes(path)))]);
-        Console.WriteLine($"Added {TextReport.Count(paths.Count, "record")} to {store.Description}.");
+        var records = paths.SelectMany(Read).ToList();
+        store.Add(records);
+        Console.WriteLine($"Added {TextReport.Count(records.Count, "record")} to {store.Description}.");
         return 0;
     }
+
+    // A server's export has one record on each line (docs/server.md#leaving).
+    private static IEnumerable<CommitRecord> Read(string path) => path.EndsWith(".ndjson", StringComparison.OrdinalIgnoreCase)
+        ? File.ReadLines(path).Where(line => line.Length > 0).Select(line => CommitRecord.Parse(Encoding.UTF8.GetBytes(line)))
+        : [CommitRecord.Parse(File.ReadAllBytes(path))];
 
     private static int Export(RecordStore store, string folder)
     {

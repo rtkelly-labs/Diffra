@@ -144,6 +144,8 @@ public static class CommandTests
         Check.Equal(2, JsonDocument.Parse(repository.Run("trend", "warnings", "--from", "HEAD~2", "--format", "json").Output).RootElement[0].GetProperty("points").GetArrayLength());
         Check.Contains($"\"commit\":\"{first}\"", repository.Run("history", "show", first[..8]).Output);
         Check.Contains("Copied 4 records", repository.Run("history", "export", "copy").Output);
+        repository.Write("records.ndjson", string.Join('\n', Directory.GetFiles(Path.Combine(repository.Root, "copy"), "*.json", SearchOption.AllDirectories).Where(path => Path.GetFileName(path) != "index.json").Select(path => File.ReadAllText(path).ReplaceLineEndings(" "))) + "\n");
+        Check.Contains("Added 4 records", repository.Run("history", "add", "records.ndjson", "--history-dir", "lines").Output);
         Check.Contains("Deleted the records of 3 commits", repository.Run("history", "prune", "--keep", "1", "--history-dir", "copy").Output);
         Check.Contains("4 of 4 commits", repository.Run("history", "list").Output);
         Check.Contains("from 4 records", repository.Run("history", "rebuild").Output);

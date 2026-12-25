@@ -57,6 +57,7 @@ public static class SinkTests
         ("s3", "S3_BUCKET=b", "PUT /o/r/COMMIT/ci.yml/result.json", "result-v1.schema.json"),
         ("gcs", "GCS_BUCKET=b GOOGLE_ACCESS_TOKEN=secret", "POST /upload/storage/v1/b/b/o?uploadType=media&name=o%2Fr%2FCOMMIT%2Fci.yml%2Fresult.json", "result-v1.schema.json"),
         ("azure-blob", "AZURE_BLOB_CONTAINER_URL=https://a.example.com/c AZURE_ACCESS_TOKEN=secret", "PUT /c/o/r/COMMIT/ci.yml/result.json", "result-v1.schema.json"),
+        ("diffra-server", "DIFFRA_SERVER_URL=https://d.example.com ACTIONS_ID_TOKEN_REQUEST_URL=https://t.example.com/token?v=2 ACTIONS_ID_TOKEN_REQUEST_TOKEN=secret", "GET /token?v=2&audience=https%3A%2F%2Fd.example.com|POST /api/v1/ingest/results", "result-v1.schema.json"),
     ];
 
     public static void Add(Suite suite)
@@ -72,6 +73,7 @@ public static class SinkTests
             .Test("the webhook's signature can be checked", Signature)
             .Test("requests to Amazon are signed as its documentation shows", AwsSignature)
             .Test("the code scanning upload can be unpacked", Sarif)
+            .Test("a Diffra server gets the record, then the result, with the run's own token", Server)
             .Test("a run becomes a trace", Traces)
             .Test("email", Email);
     }
@@ -200,6 +202,19 @@ public static class SinkTests
         Check.Equal("2.1.0", JsonDocument.Parse(gzip).RootElement.GetProperty("version").GetString());
     }
 
+    private static void Server()
+    {
+        using var bench = OnMain("DIFFRA_SERVER_URL=https://d.example.com/ DIFFRA_ID_TOKEN=given");
+        bench.Write("result/record.json", "{}");
+        var ran = bench.Run("send", "result", "--to", "diffra-server", "--strict");
+        Check.Contains("diffra-server: sent: https://d.example.com/p/github/o/r/", ran.Output);
+        Check.Equal("POST /api/v1/ingest/records POST /api/v1/ingest/results", string.Join(' ', bench.Service.Requests));
+        Check.True(bench.Service.Requests.All(request => request.Headers["Authorization"] == "Bearer given"), "each has the token");
+
+        bench.Variables["DIFFRA_ID_TOKEN"] = string.Empty;
+        Check.Contains("diffra-server: not sent. This job has no identity token.", bench.Run("send", "result", "--to", "diffra-server").Error);
+    }
+
     private static void Traces()
     {
         using var bench = OnMain("OTEL_EXPORTER_OTLP_ENDPOINT=https://c.example.com");
@@ -273,6 +288,7 @@ public static class SinkTests
 
         bench.Service.Otherwise = asked => asked.Address.AbsolutePath switch
         {
+            "/token" => """{"value":"secret"}""",
             "/rest/api/3/search/jql" => """{"issues":[]}""",
             "/graphql" when asked.Body.Contains("issueCreate", StringComparison.Ordinal) => """{"data":{"issueCreate":{"issue":{"url":"https://linear.app/1"}}}}""",
             "/graphql" => """{"data":{"issues":{"nodes":[]},"commentCreate":{"success":true}}}""",

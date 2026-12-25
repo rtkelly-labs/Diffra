@@ -18,6 +18,7 @@ public static class HistoryTests
             .Test("a record this version cannot read is counted and skipped", Unreadable)
             .Test("a workflow's name cannot leave its folder", Names)
             .Test("pruning keeps the newest and rebuilding restores the index", PruneAndRebuild)
+            .Test("commits of the same second are in their own order", SameSecond)
             .Test("two jobs that push at once both keep their record", Collide)
             .Test("the comparison point follows ancestry", Points)
             .Test("five ways of branching each compare with the right commit", Branching)
@@ -58,6 +59,18 @@ public static class HistoryTests
         Check.Equal("main", repository.Git.Text("branch", "--show-current"));
         Check.Equal(tip, store.Tip(), "the same record again makes no commit");
         Check.Equal(string.Empty, repository.Git.TryText("merge-base", "main", "diffra-history") ?? string.Empty, "the branch shares no commit with the code");
+    }
+
+    // A rebase gives several commits one time, and an order by hash would draw a trend that never happened.
+    private static void SameSecond()
+    {
+        var time = World.Record(1, ("size", "10")).Time;
+        var records = Enumerable.Range(1, 6).Select(number => World.Record(number, ("size", "10")) with { Time = time, Parents = number == 1 ? [] : [World.Commit(number - 1)] }).ToList();
+        foreach (var order in new[] { records, records.AsEnumerable().Reverse().ToList() })
+        {
+            var index = order.Aggregate(HistoryIndex.Empty, (index, record) => index.With(record));
+            Check.Equal("6 5 4 3 2 1", string.Join(' ', index.Commits.Select(entry => entry.Commit[^1])));
+        }
     }
 
     private static void Unreadable()

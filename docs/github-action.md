@@ -61,7 +61,7 @@ every [form of the result](outputs.md). `setup` only puts `diffra` and `diffra-c
 
 - **Install.** With `version`, it downloads the release's archives and checks them against the published
   checksums. Without, it builds the commit the Action is pinned to, which takes about ten seconds and
-  needs the .NET 10 SDK, installed when it is missing. Either is cached.
+  needs the .NET SDK version in Diffra's `global.json`, installed when it is missing. Either is cached.
 - **Hand on.** Each recording job uploads its entries as an artifact. Legs of a matrix and later attempts
   have their own.
 - **Fetch.** The checkout can be shallow. The last job fetches the history branch, the target and enough

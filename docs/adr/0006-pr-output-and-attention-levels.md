@@ -52,13 +52,6 @@ request.
 
 ## Current code
 
-`report` renders one Delta and an optional Assessment as HTML, JSON or Markdown, and also in two
-one-screen formats. `--format comment` writes the pull request comment: the attention label, a
-ranked table of at most 4 columns, and, past the limits, one overflow line and the full list in a
-collapsed section. It is empty when the result is quiet. `--format agent` writes the
-agent-facing Markdown: the attention token, the finding count and one line per finding within
-about 500 tokens, ending with a truncation line when findings are left out. Without an Assessment
-every change is worth reviewing, because no rule judged it. The limits are in `OutputLimits`
-(`Attention.cs`), with the defaults above; the CLI does not set them yet. Ranking does not yet
-group findings by dataset or collapse similar findings, nothing posts the comment, and there is
-no checks-list line. The self-evaluation job writes the Markdown report to the job summary.
+`src/Reports/` writes one result in every form, described in [Outputs](../outputs.md). The comment, its limits and its
+ranking follow decisions 1 and 5 to 9; the limits are settings of the root file. An empty comment is what a quiet
+result gives. A required dataset that is missing gives `review`. Nothing posts the comment yet.

@@ -3,6 +3,7 @@ using System.Text;
 using Diffra.Engine;
 using Diffra.History;
 using Diffra.Protocol;
+using Diffra.Reports;
 using Diffra.RootFile;
 
 namespace Diffra.Cli;
@@ -14,11 +15,11 @@ namespace Diffra.Cli;
 /// </summary>
 internal static class CompareCommand
 {
-    internal const string Usage = "Usage: compare [--commit <id>] [--target <commit-or-branch> | --base <commit>] [--workflow <file>] [--with <record.json>]... [--entries <dir>]... [--run-dir <dir>] [--root-file <file>] [--history-dir <dir> | --history-branch <name>] [--branch <name>] [--store] [-o <dir>] [--fail-on never|fail|warn] [--json]";
+    internal const string Usage = "Usage: compare [--commit <id>] [--target <commit-or-branch> | --base <commit>] [--workflow <file>] [--with <record.json>]... [--entries <dir>]... [--run-dir <dir>] [--root-file <file>] [--history-dir <dir> | --history-branch <name>] [--branch <name>] [--store] [-o <dir>] [--link <url>] [--download <command>] [--fail-on never|fail|warn] [--json]";
 
     public static int Run(string[] args) => Common.Run(args, Usage, () =>
     {
-        var options = Options.Parse(args, ["commit", "target", "base", "workflow", "with*", "entries*", "run-dir", "root-file", "history-dir", "history-branch", "branch", "out", "fail-on"], ["store", "json"]);
+        var options = Options.Parse(args, ["commit", "target", "base", "workflow", "with*", "entries*", "run-dir", "root-file", "history-dir", "history-branch", "branch", "out", "fail-on", "link", "download"], ["store", "json"]);
         var failOn = Common.FailOn(options);
         var (root, rules, _, text) = Common.RootFile(options);
         var graph = new CommitGraph(Common.Repository());
@@ -56,15 +57,19 @@ internal static class CompareCommand
             Common.Write(Path.Combine(output, "record.json"), Encoding.UTF8.GetString(record.ToJson()));
         }
 
-        var json = ResultJson.Write(result);
-        Common.Write(Path.Combine(output, "result.json"), json);
+        var reports = Common.Reports(options, root);
+        foreach (var format in ReportFormats.All)
+        {
+            Common.Write(Path.Combine(output, format.File), format.Write(result, reports));
+        }
+
         if (options.Has("store") && record is not null)
         {
             store.Add(record);
         }
 
         Console.OutputEncoding = new UTF8Encoding(false);
-        Console.WriteLine(options.Has("json") ? json : TextReport.Write(result));
+        Console.WriteLine(options.Has("json") ? ResultJson.Write(result) : TextReport.Write(result));
         if (wanted.Shallow)
         {
             Console.Error.WriteLine($"This clone is shallow and ends before the {commits} commits of the window. Fetch more history to compare with older records.");

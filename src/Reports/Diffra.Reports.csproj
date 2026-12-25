@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Writes a result for a reader or another tool. It only turns a result into text, so the browser uses it too. -->
+  <PropertyGroup>
+    <AssemblyName>Diffra.Reports</AssemblyName>
+    <RootNamespace>Diffra.Reports</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Engine/Diffra.Engine.csproj" />
+  </ItemGroup>
+</Project>

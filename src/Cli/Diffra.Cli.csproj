@@ -16,6 +16,7 @@
     <ProjectReference Include="../Engine/Diffra.Engine.csproj" />
     <ProjectReference Include="../History/Diffra.History.csproj" />
     <ProjectReference Include="../Protocol/Diffra.Protocol.csproj" />
+    <ProjectReference Include="../Reports/Diffra.Reports.csproj" />
     <ProjectReference Include="../RootFile/Diffra.RootFile.csproj" />
   </ItemGroup>
 </Project>

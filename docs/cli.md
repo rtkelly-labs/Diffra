@@ -8,6 +8,7 @@ A repository uses these commands, in this order:
 | `diffra check` | Says whether the root file, its rules and its converters fit together |
 | `diffra record` | In each job, records one dataset |
 | `diffra compare` | In the last job, compares the commit with the one before and writes the result |
+| `diffra show` | Writes a result in another form |
 | `diffra history`, `diffra trend` | Read and look after the [stored records](history.md) |
 | `diffra converters`, `diffra convert` | List the converters, and try one on a file |
 
@@ -81,13 +82,13 @@ A dataset that names a `workflow` is missed only when that workflow merges: give
 ## `compare`
 
 Merges the jobs' entries into the commit's record, finds the commit to compare with, judges what changed
-by the project's [rules](rules.md) and writes `result.json` and `record.json`.
+by the project's [rules](rules.md) and writes `record.json`, `result.json` and every other [form of the result](outputs.md).
 
 ```sh
 diffra compare [--commit <id>] [--target <commit-or-branch> | --base <commit>] [--workflow <file>]
   [--with <record.json>]... [--entries <dir>]... [--run-dir <dir>] [--root-file <file>]
   [--history-dir <dir> | --history-branch <name>] [--branch <name>] [--store] [-o <dir>]
-  [--fail-on never|fail|warn] [--json]
+  [--link <url>] [--download <command>] [--fail-on never|fail|warn] [--json]
 ```
 
 - `--target` is the branch the change goes to, or `DIFFRA_TARGET`. Without one the commit is compared with
@@ -97,6 +98,18 @@ diffra compare [--commit <id>] [--target <commit-or-branch> | --base <commit>] [
 - The output goes to `result` in the run folder unless `-o` names a folder.
 - `DIFFRA_RUN_PROVIDER`, `DIFFRA_RUN_ID`, `DIFFRA_RUN_ATTEMPT`, `DIFFRA_RUN_URL` and `DIFFRA_BRANCH` are kept
   in the record.
+
+## `show`
+
+Writes a result in another [format](outputs.md): `text` unless `--format` names one. It takes a
+`result.json`, or the folder that holds it.
+
+```sh
+diffra show <result.json-or-folder> [--format <name>] [--root-file <file>] [--link <url>]
+  [--download <command>] [--waiting <workflow>]... [--always] [-o <file>]
+```
+
+A quiet result has an empty `comment`. `--always` writes one, to bring an earlier comment up to date.
 
 ## `convert`
 

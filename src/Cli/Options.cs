@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Diffra.Engine;
 using Diffra.History;
 using Diffra.Protocol;
+using Diffra.Reports;
 using Diffra.RootFile;
 
 namespace Diffra.Cli;
@@ -167,6 +168,18 @@ internal static class Common
 
     public static FailOn FailOn(Options options) =>
         Enforcement.TryParse(options.Get("fail-on", "DIFFRA_FAIL_ON"), out var setting) ? setting : throw new UsageException("fail-on must be never, fail or warn.");
+
+    /// <summary>The limits the root file sets, and where the rest of a report is.</summary>
+    public static ReportOptions Reports(Options options, RootFileDocument? root) => new()
+    {
+        Limits = new OutputLimits(
+            Math.Max(OutputLimits.MinimumLines, root?.Settings.OutputLines ?? OutputLimits.Default.Lines),
+            root?.Settings.OutputFindings ?? OutputLimits.Default.Findings,
+            root?.Settings.OutputColumns ?? OutputLimits.Default.Columns,
+            Math.Max(OutputLimits.MinimumAgentTokens, root?.Settings.OutputAgentTokens ?? OutputLimits.Default.AgentTokens)),
+        Link = options.Get("link", "DIFFRA_REPORT_URL"),
+        Download = options.Get("download", "DIFFRA_DOWNLOAD"),
+    };
 
     /// <summary>Writes a file whole or not at all.</summary>
     public static void Write(string path, string text)

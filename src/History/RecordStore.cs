@@ -39,9 +39,24 @@ public sealed record HistoryIndex(string Schema, IReadOnlyList<IndexEntry> Commi
             Commits =
             [
                 .. Commits.Where(other => other.Commit != record.Commit).Append(entry)
-                    .OrderByDescending(other => other.Time).ThenBy(other => other.Commit, StringComparer.Ordinal).Take(MaximumCommits),
+                    .GroupBy(other => other.Time).OrderByDescending(group => group.Key).SelectMany(Newest).Take(MaximumCommits),
             ],
         };
+    }
+
+    // Git keeps whole seconds, so the commits of a rebase often share a time. A commit then comes before its parents.
+    private static IEnumerable<IndexEntry> Newest(IEnumerable<IndexEntry> sameTime)
+    {
+        var left = sameTime.OrderBy(entry => entry.Commit, StringComparer.Ordinal).ToList();
+        while (left.Count > 1)
+        {
+            var parents = left.SelectMany(entry => entry.Parents).ToHashSet(StringComparer.Ordinal);
+            var next = left.Find(entry => !parents.Contains(entry.Commit)) ?? left[0];
+            left.Remove(next);
+            yield return next;
+        }
+
+        yield return left[0];
     }
 
     public byte[] ToJson() => JsonSerializer.SerializeToUtf8Bytes(this, Relaxed.HistoryIndex);

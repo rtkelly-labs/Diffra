@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="../Harness/Suite.cs" Link="Harness/Suite.cs" />
     <ProjectReference Include="../../src/Engine/Diffra.Engine.csproj" />
+    <ProjectReference Include="../../src/Reports/Diffra.Reports.csproj" />
     <ProjectReference Include="../../src/RootFile/Diffra.RootFile.csproj" />
   </ItemGroup>
 </Project>

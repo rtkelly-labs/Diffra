@@ -13,6 +13,7 @@ differential testing. The [repository README](../README.md) has a runnable local
 | [Inventories and contracts](inventory-and-contracts.md) | What a project depends on, and what it promises to others: packages, APIs, schemas and settings |
 | [Rules](rules.md) | What a rule can say, whose change it is, how noisy values are judged, and the recommended rules |
 | [History](history.md) | What is kept of each commit, where, and which commit a change is compared with |
+| [Outputs](outputs.md) | The forms a result is written in, their limits, and how text from a change is made harmless |
 | [Protocol v1](protocol.md) | Document shapes, result states, and CLI flow |
 | [Trust and identity](trust-and-identity.md) | The hash rules and baseline roles the current code implements, and the removed promotion design |
 | [Publication](publication.md) | The route into `docs.ryankelly.dev` and its build dependencies |
@@ -39,7 +40,7 @@ built.
 | Numeric comparison (`diff`) | CLI | `Comparison.cs` | [0003](adr/0003-comparison-history-and-noise.md) |
 | Increase budgets (`eval`) | CLI | `Assessment.cs` | [0006](adr/0006-pr-output-and-attention-levels.md) |
 | HTML, JSON and Markdown reports (`report`) | CLI | `Reporting.cs` | |
-| Attention levels, pull request comment and agent Markdown (`report --format comment\|agent`) | CLI | `Attention.cs` | [0006](adr/0006-pr-output-and-attention-levels.md) |
+| One result as a comment, summary, page, agent text, SARIF, JUnit, metrics and more (`show`) | CLI | [`docs/outputs.md`](outputs.md), `src/Reports/`, `schemas/result-v1.schema.json` | [0006](adr/0006-pr-output-and-attention-levels.md) |
 | Content-addressed store and portable bundles (`bundle`) | CLI | `ContentAddressedStore.cs`, `EvidenceBundle.cs` | |
 | Review bundle and local server (`present`) | CLI | `PresentationBundle.cs`, `src/Cli/PresentCommand.cs` | |
 | Self-verification pipeline | CI script | `scripts/RunDogfood.cs` | |
@@ -62,6 +63,6 @@ built.
 | `baseline verify`, `baseline update`, promotion commands | Not planned: approval and promotion are not part of the open tool | | [0005](adr/0005-surface-do-not-enforce.md) |
 | Cross-version migrations | Not planned during alpha: unreadable records are skipped and counted | | [0004](adr/0004-records-integrity-and-storage.md) |
 | Parquet.SourceGenerator integration | Planned | | [adopter plan](adopters/parquet-source-generator.md) |
-| Event and OpenTelemetry output | Planned as opt-in JSON-lines files; CloudEvents already carry `traceparent` | | [0008](adr/0008-optional-events-and-telemetry.md) |
+| Event and OpenTelemetry output | CLI, on request, as files | [`docs/outputs.md`](outputs.md) | [0008](adr/0008-optional-events-and-telemetry.md) |
 
 Source paths are under `src/Protocol/` unless shown otherwise.

@@ -22,15 +22,20 @@ public enum AttentionLevel
 /// <param name="AgentTokens">Approximate tokens in the agent-facing Markdown, estimated as one per four characters.</param>
 public sealed record OutputLimits(int Lines = 25, int Findings = 5, int Columns = 4, int AgentTokens = 500)
 {
+    /// <summary>The fewest lines a comment can be written in.</summary>
+    public const int MinimumLines = 8;
+
+    public const int MinimumAgentTokens = 50;
+
     /// <summary>The default one-screen limits.</summary>
     public static OutputLimits Default { get; } = new();
 
     internal void Validate()
     {
-        if (Lines < 8) throw new ArgumentOutOfRangeException(nameof(Lines), Lines, "The comment needs at least 8 lines.");
+        if (Lines < MinimumLines) throw new ArgumentOutOfRangeException(nameof(Lines), Lines, "The comment needs at least 8 lines.");
         if (Findings < 1) throw new ArgumentOutOfRangeException(nameof(Findings), Findings, "At least one finding must be shown.");
         if (Columns < 1) throw new ArgumentOutOfRangeException(nameof(Columns), Columns, "A table needs at least one column.");
-        if (AgentTokens < 50) throw new ArgumentOutOfRangeException(nameof(AgentTokens), AgentTokens, "The agent-facing Markdown needs at least 50 tokens.");
+        if (AgentTokens < MinimumAgentTokens) throw new ArgumentOutOfRangeException(nameof(AgentTokens), AgentTokens, "The agent-facing Markdown needs at least 50 tokens.");
     }
 }
 

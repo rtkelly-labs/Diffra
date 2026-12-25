@@ -7,6 +7,7 @@
     <Project Path="src/Graph/Diffra.Graph.csproj" />
     <Project Path="src/History/Diffra.History.csproj" />
     <Project Path="src/Parquet/Diffra.Parquet.csproj" />
+    <Project Path="src/Reports/Diffra.Reports.csproj" />
     <Project Path="src/RootFile/Diffra.RootFile.csproj" />
   </Folder>
   <Folder Name="/tests/">

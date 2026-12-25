@@ -29,5 +29,5 @@ run raises questions of credentials, failure handling and dependencies.
 
 ## Current code
 
-`CloudEvents.cs` and `schemas/cloudevent-diffra-v1.schema.json` define an envelope that no command
-emits. There is no OpenTelemetry output.
+`diffra show` writes a CloudEvents envelope or OpenTelemetry metrics in the OTLP JSON form, as a file and only when
+asked. Nothing sends them yet.

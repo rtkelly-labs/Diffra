@@ -96,6 +96,8 @@ The rest of this page is the direction. This is what is built:
 - **History**: a small record of each commit, in a branch of the repository or in a folder, read by `diffra history`
   and `diffra trend`.
 - **Setting up**: `diffra init` writes a first root file, and `diffra check` says whether one fits together.
+- **Reports**: one result as a pull request comment, a summary, a page, text for an agent, and the exchange formats
+  CI hosts read.
 
 The earlier commands `collect`, `diff`, `eval`, `report`, `bundle` and `present` work on Evidence, Delta and
 Assessment documents, names from the first design; the [glossary](glossary.md) has the words that replace them.

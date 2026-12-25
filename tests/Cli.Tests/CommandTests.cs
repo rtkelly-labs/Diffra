@@ -37,6 +37,7 @@ public static class CommandTests
             .Test("compare judges a change against the stored history", Compares)
             .Test("compare joins the records of two workflows", Workflows)
             .Test("history and trend read what was stored", Reads)
+            .Test("show writes a stored result in any format", Shows)
             .Test("wrong arguments exit 2 with the usage", Refuses);
     }
 
@@ -146,6 +147,22 @@ public static class CommandTests
         Check.Contains("Deleted the records of 3 commits", repository.Run("history", "prune", "--keep", "1", "--history-dir", "copy").Output);
         Check.Contains("4 of 4 commits", repository.Run("history", "list").Output);
         Check.Contains("from 4 records", repository.Run("history", "rebuild").Output);
+    }
+
+    private static void Shows()
+    {
+        using var repository = Start(out _);
+        repository.Run("compare", "--store");
+        repository.Commit("over");
+        repository.Record(["warnings", "--value", "9"], ["lines"]);
+        repository.Run("compare", "-o", "result", "--download", "gh run download 1");
+        Check.Equal("agent.md badge.svg codequality.json comment.md diffra.sarif junit.xml metrics.txt record.json report.html result.json result.txt shields.json summary.md", string.Join(' ', Directory.GetFiles(Path.Combine(repository.Root, "result")).Select(Path.GetFileName).Order(StringComparer.Ordinal)));
+        Check.Contains("`gh run download 1`", File.ReadAllText(Path.Combine(repository.Root, "result", "comment.md")));
+        Check.Contains("attention: act", repository.Run("show", "result", "--format", "agent").Output);
+        Check.Contains("### Needs action", repository.Run("show", "result/result.json", "--format", "comment", "--link", "https://example.com/r").Output);
+        Check.Contains("comment.md", repository.Run("show", "--formats").Output);
+        Check.Equal(2, repository.Run("show", "result", "--format", "pdf").Code);
+        Check.Equal(1, repository.Run("show", "none.json").Code);
     }
 
     private static void Refuses()

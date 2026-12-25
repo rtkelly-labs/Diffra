@@ -17,6 +17,7 @@ public static class ReportTests
     {
         ArgumentNullException.ThrowIfNull(suite);
         suite.Group("reports")
+            .Test("the event and the metrics of one result are the same every time", OnRequest)
             .Test("a quiet result posts nothing", Quiet)
             .Test("the comment keeps to its limits", Limits)
             .Test("similar findings become one line and a failing dataset is never hidden", Groups)
@@ -25,6 +26,23 @@ public static class ReportTests
             .Test("the page is whole and holds no script", Page)
             .Test("SARIF, JUnit, Code Quality, OpenMetrics and badges are well formed", Exchange)
             .Test("every format writes every result", Every);
+    }
+
+    private static void OnRequest()
+    {
+        var world = new World("  size:\n    type: count\n    from: { value: true }\n    rules: { r: { check: { fail: { above: 5 } } } }", "size: r");
+        var result = world.Run(World.Record(2, ("size", "9")), World.Record(1, ("size", "1")));
+        var written = ExchangeReports.CloudEvent(result);
+        Check.Equal(written, ExchangeReports.CloudEvent(result));
+        Check.Equal(1, written.Count(character => character == '\n'), "one line");
+        using var document = System.Text.Json.JsonDocument.Parse(written);
+        Check.Equal("dev.diffra.result.v1", DiffraCloudEvent.FromJsonElement(document.RootElement).Type);
+        var examples = Path.Combine(TemporaryFolder.Repository(), "examples/result");
+        Check.Equal(File.ReadAllText(Path.Combine(examples, "event.json")), ExchangeReports.CloudEvent(ResultJson.Read(File.ReadAllBytes(Path.Combine(examples, "result.json")))), "the example, which CI checks against its schema");
+        var metrics = ExchangeReports.Otlp(result);
+        Check.Contains("\"name\": \"diffra.attention\"", metrics);
+        Check.Contains("\"asDouble\": 9", metrics);
+        Check.True(ReportFormats.All.Where(format => format.OnRequest).Select(format => format.Name).SequenceEqual(["cloudevent", "otlp"]), "only these wait to be asked for");
     }
 
     private static void Quiet()

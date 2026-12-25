@@ -35,6 +35,9 @@ inputs:
   history:
     description: "compare: push the record to the history branch, on the default branch only. Needs contents: write."
     default: "true"
+  send:
+    description: "compare: sinks to send the result to, separated by spaces. Their variables go in the step's env."
+    default: ""
   version:
     description: A released version, such as 1.0.0. Empty builds the version this action was checked out at.
     default: ""
@@ -247,6 +250,7 @@ runs:
         COMMENT: ${{ inputs.comment }}
         CHECK: ${{ inputs.check }}
         HISTORY: ${{ inputs.history }}
+        SEND: ${{ inputs.send }}
         DIFFRA_REPORT_URL: ${{ steps.keep.outputs.artifact-url }}
       run: |
         export DIFFRA_DOWNLOAD="gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name diffra-result --dir diffra-result"
@@ -255,6 +259,8 @@ runs:
         [ "$COMMENT" != true ] || diffra-connect comment "$RESULT" --host github || echo "::warning::Diffra could not write the comment."
         [ "$CHECK" != true ] || diffra-connect check "$RESULT" --host github || echo "::warning::Diffra could not add the check."
         [ "$HISTORY" != true ] || [ ! -e "$RESULT/record.json" ] || diffra-connect publish "$RESULT/record.json" --host github || echo "::warning::Diffra could not store the record. The job needs contents: write."
+        set -f
+        for sink in $SEND; do diffra-connect send "$RESULT" --to "$sink" --host github || echo "::warning::Diffra could not send to $sink."; done
 
     - name: Decide
       if: inputs.command == 'compare' && steps.compare.outputs.code == '3'

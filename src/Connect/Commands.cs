@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Diffra.Cli;
+using Diffra.Connect.Sinks;
 using Diffra.Engine;
 using Diffra.History;
 using Diffra.Protocol;
@@ -24,6 +25,8 @@ public static class Commands
         new("publish", "publish <record.json>... [--host <name>] [--any-branch] [--history-branch <name>] [--root-file <file>] [--remote <name>]", "Adds records to the history branch and pushes it", Publish),
         new("comment", "comment <result> [--host <name>] [--code-host <name>] [--link <url>] [--download <command>] [--waiting <workflow>]... [--root-file <file>]", "Writes the pull request comment, or brings an earlier one up to date", Comment),
         new("check", "check <result> [--host <name>] [--code-host <name>] [--link <url>] [--fail-on never|fail|warn]", "Adds one line to the commit's checks", Check),
+        new("send", "send <result> --to <sink>... [--when always|review|act] [--any-branch] [--strict] [--host <name>] [--link <url>] [--run-file <file>]", "Sends the result to chat, alerts, issue trackers, monitoring, storage or a webhook", Send),
+        new("sinks", "sinks", "Lists what send can send to, and the variables each needs", ListSinks),
         new("hosts", "hosts", "Lists the CI hosts and code hosts", Hosts),
     ];
 
@@ -222,6 +225,83 @@ public static class Commands
             await session.CodeHost(options, host).Check(context, session.Variables, session.Client, state, title, options.Get("link") ?? context.RunUrl).ConfigureAwait(false);
             return "Added the check.";
         }).ConfigureAwait(false);
+    }
+
+    private static async Task<int> Send(Session session, string[] args)
+    {
+        var options = Options.Parse(args, ["to*", "when", "host", "link", "run-file"], ["any-branch", "strict"], rest: 1);
+        var path = options.Rest.FirstOrDefault() ?? throw new UsageException("send needs a result.");
+        AttentionLevel? when = options.Get("when") switch
+        {
+            null => null,
+            "always" => AttentionLevel.Quiet,
+            "review" => AttentionLevel.Review,
+            "act" => AttentionLevel.Act,
+            _ => throw new UsageException("--when must be always, review or act."),
+        };
+        var names = options.All("to");
+        var sinks = names.Select(name => Sink.Find(name) ?? throw new UsageException($"There is no sink '{name}'. diffra-connect sinks lists them.")).ToList();
+        if (sinks.Count == 0)
+        {
+            throw new UsageException("send needs --to <sink>.");
+        }
+
+        var result = session.Result(path);
+        var (host, context) = session.Context(options);
+        var message = new SinkMessage(result, context)
+        {
+            Link = options.Get("link") ?? session.Variables["DIFFRA_REPORT_URL"] ?? context.RunUrl,
+            Folder = Directory.Exists(session.Path(path)) ? session.Path(path) : null,
+        };
+        var failed = false;
+        foreach (var sink in sinks)
+        {
+            if (sink.DefaultBranchOnly && !context.OnDefaultBranch && !options.Has("any-branch"))
+            {
+                await session.Output.WriteLineAsync($"{sink.Name}: not sent, because this is not a commit on the default branch.").ConfigureAwait(false);
+                continue;
+            }
+
+            if (result.Attention < (when ?? sink.When))
+            {
+                await session.Output.WriteLineAsync($"{sink.Name}: not sent, because the result is {Attention.Label(result.Attention).ToLowerInvariant()}.").ConfigureAwait(false);
+                continue;
+            }
+
+            try
+            {
+                if (sink.Name == "otlp-traces")
+                {
+                    message = message with { Jobs = await Jobs(session, options, host, context).ConfigureAwait(false) };
+                }
+
+                var address = await sink.Send(new SinkCall(message, session.Variables, session.Client, session.Now)).ConfigureAwait(false);
+                await session.Output.WriteLineAsync($"{sink.Name}: sent{(address is null ? "." : ": " + address)}").ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is ApiException or FormatException or JsonException or KeyNotFoundException or InvalidOperationException or IOException)
+            {
+                // A service that is down says nothing about the change (docs/adr/0008-optional-events-and-telemetry.md#decision).
+                failed = true;
+                await session.Error.WriteLineAsync($"{sink.Name}: not sent. {(exception is ApiException or FormatException ? exception.Message : "The answer was not what was expected.")}").ConfigureAwait(false);
+            }
+        }
+
+        return failed && options.Has("strict") ? 1 : 0;
+    }
+
+    private static async Task<CiRun?> Jobs(Session session, Options options, CiHost? host, CiContext context) =>
+        options.Get("run-file") is { } file ? JsonSerializer.Deserialize<CiRun>(await File.ReadAllBytesAsync(session.Path(file)).ConfigureAwait(false), Api.Json)
+        : host is null ? null : await host.Jobs(context, session.Variables, session.Client).ConfigureAwait(false);
+
+    private static async Task<int> ListSinks(Session session, string[] args)
+    {
+        Options.Parse(args, [], []);
+        foreach (var sink in Sink.All)
+        {
+            await session.Output.WriteLineAsync($"{sink.Name,-20} {sink.Service}\n{string.Empty,-20} {sink.Needs}").ConfigureAwait(false);
+        }
+
+        return 0;
     }
 
     // A change from a fork gets a credential that may only read. That is normal, and the summary page still has the result.

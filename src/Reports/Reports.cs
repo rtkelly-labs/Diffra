@@ -21,7 +21,11 @@ public sealed record ReportOptions
 /// <summary>One way to write a result.</summary>
 /// <param name="Name">What <c>diffra show --format</c> calls it.</param>
 /// <param name="File">The file name used in a result folder.</param>
-public sealed record ReportFormat(string Name, string File, string MediaType, string Description, Func<DiffraResult, ReportOptions, string> Write);
+public sealed record ReportFormat(string Name, string File, string MediaType, string Description, Func<DiffraResult, ReportOptions, string> Write)
+{
+    /// <summary>Written only when asked for (docs/adr/0008-optional-events-and-telemetry.md#decision).</summary>
+    public bool OnRequest { get; init; }
+}
 
 /// <summary>Every format a result can be written in (docs/outputs.md).</summary>
 public static class ReportFormats
@@ -40,6 +44,8 @@ public static class ReportFormats
         new("openmetrics", "metrics.txt", "application/openmetrics-text", "OpenMetrics, for Prometheus and GitLab metrics reports", (result, _) => ExchangeReports.OpenMetrics(result)),
         new("badge", "badge.svg", "image/svg+xml", "A badge with the attention level", (result, _) => ExchangeReports.Badge(result)),
         new("shields", "shields.json", "application/json", "A shields.io endpoint", (result, _) => ExchangeReports.Shields(result)),
+        new("cloudevent", "event.json", "application/cloudevents+json", "A CloudEvents envelope around the result, on one line", (result, _) => ExchangeReports.CloudEvent(result)) { OnRequest = true },
+        new("otlp", "otlp.json", "application/json", "The totals as OpenTelemetry metrics", (result, _) => ExchangeReports.Otlp(result)) { OnRequest = true },
     ];
 
     public static ReportFormat? Find(string name) => All.FirstOrDefault(format => format.Name == name);

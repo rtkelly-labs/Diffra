@@ -30,4 +30,6 @@ run raises questions of credentials, failure handling and dependencies.
 ## Current code
 
 `diffra show` writes a CloudEvents envelope or OpenTelemetry metrics in the OTLP JSON form, as a file and only when
-asked. Nothing sends them yet.
+asked. `diffra-connect send` is the separate step of decision 2: a [sink](../sinks.md) is named in the workflow, and a
+failed send is written to the log and never fails the job (decision 4). Most services take only a stored secret, so
+decision 3 holds where the service allows it.

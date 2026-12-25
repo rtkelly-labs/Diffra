@@ -1,7 +1,8 @@
 # diffra and diffra-connect in one image. Build it from the repository's root:
 #   docker build -f integrations/docker/Dockerfile -t diffra .
 #   docker run --rm -v "$PWD:/work" diffra check
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# The version global.json names, which allows no other.
+FROM mcr.microsoft.com/dotnet/sdk:10.0.403 AS build
 WORKDIR /source
 COPY Directory.Build.props global.json README.md LICENSE ./
 COPY schemas/ schemas/

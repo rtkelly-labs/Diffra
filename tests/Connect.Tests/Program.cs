@@ -7,4 +7,5 @@ GitHubTests.Add(suite);
 CommandTests.Add(suite);
 ActionTests.Add(suite);
 HostTests.Add(suite);
+SinkTests.Add(suite);
 return suite.Run(args);

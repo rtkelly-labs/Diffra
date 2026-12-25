@@ -25,6 +25,7 @@ public sealed record DiffraCloudEvent(
 
     public const string EvidenceEventType = "dev.diffra.evidence.v1";
     public const string DeltaEventType = "dev.diffra.delta.v1";
+    public const string ResultEventType = "dev.diffra.result.v1";
     public const string AssessmentEventType = "dev.diffra.assessment.v1";
 
     public JsonObject ToJsonObject()

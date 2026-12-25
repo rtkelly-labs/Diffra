@@ -12,7 +12,8 @@
       "enum": [
         "dev.diffra.evidence.v1",
         "dev.diffra.delta.v1",
-        "dev.diffra.assessment.v1"
+        "dev.diffra.assessment.v1",
+        "dev.diffra.result.v1"
       ]
     },
     "time": { "type": "string", "format": "date-time" },

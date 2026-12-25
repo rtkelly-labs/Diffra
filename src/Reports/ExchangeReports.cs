@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Xml;
 using Diffra.Engine;
 using Diffra.Protocol;
@@ -14,6 +16,7 @@ public static class ExchangeReports
 {
     private const string Site = "https://github.com/rtkelly-labs/Diffra";
     private const string RootFile = "diffra.yml";
+    private static readonly JsonSerializerOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private static readonly JsonWriterOptions Indented = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>SARIF 2.1.0. A finding keeps its fingerprint from commit to commit, so a host can follow it.</summary>
@@ -171,30 +174,111 @@ public static class ExchangeReports
     {
         ArgumentNullException.ThrowIfNull(result);
         var text = new StringBuilder();
-        text.Append("# TYPE diffra_attention gauge\n# HELP diffra_attention 0 quiet, 1 worth reviewing, 2 needs action.\n");
-        text.Append("diffra_attention ").Append((int)result.Attention).Append('\n');
-        text.Append("# TYPE diffra_findings gauge\n# HELP diffra_findings Findings this commit caused, by status.\n");
-        foreach (var status in new[] { "fail", "needs-review", "warn", "inconclusive", "changed" })
+        foreach (var group in MetricPoint.Of(result).GroupBy(point => point.Name))
         {
-            text.Append(CultureInfo.InvariantCulture, $"diffra_findings{{status=\"{status}\"}} {result.Findings.Count(finding => finding.Status == status)}\n");
-        }
-
-        text.Append("# TYPE diffra_total gauge\n# HELP diffra_total A dataset's totals, in its field's own unit.\n");
-        foreach (var dataset in result.Datasets)
-        {
-            foreach (var total in dataset.Totals.Where(total => ExactDecimal.TryParse(total.After ?? string.Empty, out _)))
+            text.Append("# TYPE ").Append(group.Key).Append(" gauge\n# HELP ").Append(group.Key).Append(' ').Append(group.Key switch
             {
-                var labels = new List<string> { Label("project", dataset.Project), Label("dataset", dataset.Name), Label("field", total.Field) };
-                if (dataset.Dimensions.Count > 0)
+                "diffra_attention" => "0 quiet, 1 worth reviewing, 2 needs action.",
+                "diffra_findings" => "Findings this commit caused, by status.",
+                _ => "A dataset's totals, in its field's own unit.",
+            }).Append('\n');
+            foreach (var point in group)
+            {
+                text.Append(point.Name);
+                if (point.Labels.Count > 0)
                 {
-                    labels.Add(Label("dimensions", string.Join(',', dataset.Dimensions.Select(pair => $"{pair.Key}={pair.Value}"))));
+                    text.Append('{').AppendJoin(',', point.Labels.Select(label => Label(label.Key, label.Value))).Append('}');
                 }
 
-                text.Append("diffra_total{").AppendJoin(',', labels).Append("} ").Append(total.After).Append('\n');
+                text.Append(' ').Append(point.Value).Append('\n');
             }
         }
 
         return text.Append("# EOF\n").ToString();
+    }
+
+    /// <summary>
+    /// A CloudEvents 1.0 envelope around the result. The same result always has the same id, so a receiver can drop
+    /// one it has seen (docs/adr/0008-optional-events-and-telemetry.md#decision).
+    /// </summary>
+    public static string CloudEvent(DiffraResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var data = ResultJson.Write(result);
+        return new DiffraCloudEvent(
+            "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(data))),
+            Uri.TryCreate(result.Run?.Url, UriKind.Absolute, out var run) ? run.AbsoluteUri : "urn:diffra:local",
+            DiffraCloudEvent.ResultEventType,
+            result.Time,
+            ResultJson.SchemaId,
+            JsonNode.Parse(data)!.AsObject(),
+            Subject: result.Commit,
+            DiffraGitHash: result.Commit,
+            DiffraGitBranch: result.Branch).ToJsonObject().ToJsonString(Compact) + "\n";
+    }
+
+    /// <summary>The metrics as an OTLP request in JSON, which an OpenTelemetry collector takes at <c>/v1/metrics</c>.</summary>
+    public static string Otlp(DiffraResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var time = ((result.Time - DateTimeOffset.UnixEpoch).Ticks * 100).ToString(CultureInfo.InvariantCulture);
+        return Json(writer =>
+        {
+            writer.WriteStartObject();
+            writer.WriteStartArray("resourceMetrics");
+            writer.WriteStartObject();
+            writer.WriteStartObject("resource");
+            Attributes(writer, [new("service.name", "diffra"), new("vcs.ref.head.revision", result.Commit), .. result.Branch is { } branch ? [new KeyValuePair<string, string>("vcs.ref.head.name", branch)] : Array.Empty<KeyValuePair<string, string>>()]);
+            writer.WriteEndObject();
+            writer.WriteStartArray("scopeMetrics");
+            writer.WriteStartObject();
+            writer.WriteStartObject("scope");
+            writer.WriteString("name", "diffra");
+            writer.WriteEndObject();
+            writer.WriteStartArray("metrics");
+            foreach (var group in MetricPoint.Of(result).GroupBy(point => point.Name))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("name", group.Key.Replace('_', '.'));
+                writer.WriteStartObject("gauge");
+                writer.WriteStartArray("dataPoints");
+                foreach (var point in group)
+                {
+                    writer.WriteStartObject();
+                    Attributes(writer, point.Labels);
+                    writer.WriteString("timeUnixNano", time);
+                    writer.WriteNumber("asDouble", point.Number);
+                    writer.WriteEndObject();
+                }
+
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        });
+    }
+
+    private static void Attributes(Utf8JsonWriter writer, IEnumerable<KeyValuePair<string, string>> pairs)
+    {
+        writer.WriteStartArray("attributes");
+        foreach (var (key, value) in pairs)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("key", key);
+            writer.WriteStartObject("value");
+            writer.WriteString("stringValue", value);
+            writer.WriteEndObject();
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
     }
 
     /// <summary>A flat badge. Its text widths are estimates for an 11 px sans-serif font.</summary>

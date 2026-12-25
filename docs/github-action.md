@@ -50,6 +50,7 @@ jobs:
 | `comment` | `compare`: write the comment | `true` |
 | `check` | `compare`: add a check | `true` |
 | `history` | `compare`: store the record | `true` |
+| `send` | `compare`: [sinks](sinks.md) to send the result to, separated by spaces | |
 | `version` | A released version; empty builds the Action's own commit | |
 | `token` | The credential for all of the above | `github.token` |
 

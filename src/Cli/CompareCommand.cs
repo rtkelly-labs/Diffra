@@ -58,7 +58,7 @@ internal static class CompareCommand
         }
 
         var reports = Common.Reports(options, root);
-        foreach (var format in ReportFormats.All)
+        foreach (var format in ReportFormats.All.Where(format => !format.OnRequest))
         {
             Common.Write(Path.Combine(output, format.File), format.Write(result, reports));
         }

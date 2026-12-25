@@ -23,6 +23,9 @@ public sealed class Session(Variables variables, HttpClient client, TextWriter o
 
     public Git Git { get; } = new(directory);
 
+    /// <summary>The time used in signatures and points. Tests set it.</summary>
+    public DateTimeOffset Now { get; init; } = DateTimeOffset.UtcNow;
+
     /// <summary>A path a person or a workflow gave, from the session's folder.</summary>
     public string Path(string path) => System.IO.Path.GetFullPath(path, Directory);
 

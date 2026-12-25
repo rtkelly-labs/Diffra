@@ -23,6 +23,9 @@ public sealed class FakeService : HttpMessageHandler
 
     public List<Asked> Requests { get; } = [];
 
+    /// <summary>What to answer a request that is not in the table, or null for not found.</summary>
+    public Func<Asked, string>? Otherwise { get; set; }
+
     /// <summary>Answers a request such as <c>GET /repos/o/r</c>. Several answers are given in turn, and the last repeats.</summary>
     public FakeService On(string request, params (int Status, string Body)[] answers)
     {
@@ -42,6 +45,11 @@ public sealed class FakeService : HttpMessageHandler
         var found = table.Find(entry => entry.Request == $"{asked.Method} {asked.Address.AbsolutePath}" || entry.Request == $"{asked.Method} {asked.Address.Host}{asked.Address.AbsolutePath}");
         if (found.Answers is null)
         {
+            if (Otherwise is not null)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Otherwise(asked), Encoding.UTF8, "application/json") };
+            }
+
             return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent($"{{\"message\":\"no answer for {asked}\"}}") };
         }
 

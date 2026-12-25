@@ -12,7 +12,9 @@ the other.
 | `publish` | Adds records to the history branch and pushes it |
 | `comment` | Writes the pull request comment, or brings an earlier one up to date |
 | `check` | Adds one line to the commit's checks |
-| `hosts` | Lists the CI hosts and code hosts |
+| `send` | Sends the result to one of the [sinks](sinks.md) |
+| `sinks` | Lists the sinks |
+| `hosts` | Lists the [CI hosts and code hosts](ci-hosts.md) |
 
 `diffra-connect --help` prints every option. The CI host is recognised by its variables, or named with
 `--host`. The code host is the CI host's own, or the one the repository's address belongs to, or is named

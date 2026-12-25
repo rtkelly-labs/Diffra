@@ -21,6 +21,8 @@ diffra show --formats
 | `junit` | `junit.xml` | CI hosts that show test results; one test for each dataset |
 | `codequality` | `codequality.json` | GitLab's merge request widget |
 | `openmetrics` | `metrics.txt` | Prometheus, and GitLab's metrics report |
+| `cloudevent` | `event.json` | An event receiver; only on request |
+| `otlp` | `otlp.json` | An OpenTelemetry collector; only on request |
 | `badge`, `shields` | `badge.svg`, `shields.json` | A README |
 
 ## Limits

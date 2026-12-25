@@ -1,0 +1,358 @@
+{
+  "schema": "https://diffra.net/schemas/result-v1.schema.json",
+  "commit": "b18ab7bb955218f21f9b58ac3ceb62a46b0c66e1",
+  "point": {
+    "kind": "parent",
+    "commit": "ed1ade15037502ad7d09e02a1d3141479a10507a",
+    "distance": 0
+  },
+  "window": {
+    "commits": 3,
+    "recorded": 1,
+    "unreadable": 0
+  },
+  "subject": "Change",
+  "time": "2026-12-02T10:00:00+00:00",
+  "tool": "0.0.1-alpha.1",
+  "workflows": [
+    "ci.yml"
+  ],
+  "findings": [
+    {
+      "id": "689b6a2d4d1a",
+      "status": "fail",
+      "kind": "check",
+      "summary": "error",
+      "project": "main",
+      "dataset": "lint",
+      "type": "diffra/findings@1",
+      "dimensions": {},
+      "field": "results",
+      "key": "eslint/no-eval/src/app.js/e2c301dee9f377eb09cd891261d371a7546f724e7563c43c39ebe39bae209e3f",
+      "part": "level",
+      "after": "error",
+      "rule": "is error",
+      "detail": "eval is harmful",
+      "history": [],
+      "subject": "eslint/no-eval/src/app.js/e2c301dee9f377eb09cd891261d371a7546f724e7563c43c39ebe39bae209e3f level"
+    },
+    {
+      "id": "c305675da0e0",
+      "status": "fail",
+      "kind": "change",
+      "summary": "success → error",
+      "project": "main",
+      "dataset": "tests",
+      "type": "diffra/test-results@1",
+      "dimensions": {},
+      "field": "results",
+      "key": "app.adds",
+      "before": "success",
+      "after": "error",
+      "rule": "success to error",
+      "detail": "expected 2",
+      "history": [],
+      "subject": "app.adds"
+    },
+    {
+      "id": "a947c98d4c63",
+      "status": "needs-review",
+      "kind": "added",
+      "summary": "added",
+      "project": "main",
+      "dataset": "lint",
+      "type": "diffra/findings@1",
+      "dimensions": {},
+      "field": "results",
+      "key": "eslint/no-eval/src/app.js/e2c301dee9f377eb09cd891261d371a7546f724e7563c43c39ebe39bae209e3f",
+      "after": "level error, line 3, message eval is harmful, path src/app.js, rule no-eval, tool eslint",
+      "rule": "a key added",
+      "detail": "eval is harmful",
+      "history": [],
+      "subject": "eslint/no-eval/src/app.js/e2c301dee9f377eb09cd891261d371a7546f724e7563c43c39ebe39bae209e3f"
+    },
+    {
+      "id": "1f7e0b72c1d5",
+      "status": "warn",
+      "kind": "change",
+      "summary": "9.77 KiB → 12.2 KiB (+25%)",
+      "project": "main",
+      "dataset": "size",
+      "type": "diffra/size@1",
+      "dimensions": {},
+      "field": "files",
+      "key": "out/app.js",
+      "before": "10000",
+      "after": "12500",
+      "relative": 25,
+      "rule": "increase above 1 KiB",
+      "history": [],
+      "subject": "out/app.js"
+    }
+  ],
+  "existing": [],
+  "datasets": [
+    {
+      "project": "main",
+      "name": "tests",
+      "type": "diffra/test-results@1",
+      "state": "compared",
+      "dimensions": {},
+      "rules": "recommended",
+      "added": 0,
+      "removed": 0,
+      "changed": 3,
+      "unchanged": 4,
+      "waiting": 2,
+      "totals": [
+        {
+          "field": "total",
+          "before": "2",
+          "after": "2",
+          "summary": "2 → 2",
+          "changed": false,
+          "relative": 0,
+          "direction": "none"
+        },
+        {
+          "field": "succeeded",
+          "before": "2",
+          "after": "1",
+          "summary": "2 → 1 (−50%)",
+          "changed": true,
+          "relative": -50,
+          "direction": "worse"
+        },
+        {
+          "field": "failed",
+          "before": "0",
+          "after": "1",
+          "summary": "0 → 1 (+1)",
+          "changed": true,
+          "direction": "worse"
+        },
+        {
+          "field": "skipped",
+          "before": "0",
+          "after": "0",
+          "summary": "0 → 0",
+          "changed": false,
+          "direction": "none"
+        },
+        {
+          "field": "duration",
+          "before": "30000000",
+          "after": "30000000",
+          "summary": "30 ms → 30 ms",
+          "changed": false,
+          "relative": 0,
+          "direction": "none"
+        }
+      ],
+      "changes": [
+        {
+          "kind": "changed",
+          "field": "succeeded",
+          "key": "",
+          "before": "2",
+          "after": "1",
+          "summary": "2 → 1 (−50%)",
+          "relative": -50
+        },
+        {
+          "kind": "changed",
+          "field": "failed",
+          "key": "",
+          "before": "0",
+          "after": "1",
+          "summary": "0 → 1 (+1)"
+        },
+        {
+          "kind": "changed",
+          "field": "results",
+          "key": "app.adds",
+          "before": "success",
+          "after": "error",
+          "summary": "success → error"
+        }
+      ],
+      "truncated": {},
+      "notes": [
+        "2 noisy values shown and not judged: judging one takes 10 records of it."
+      ]
+    },
+    {
+      "project": "main",
+      "name": "lint",
+      "type": "diffra/findings@1",
+      "state": "compared",
+      "dimensions": {},
+      "rules": "recommended",
+      "added": 2,
+      "removed": 0,
+      "changed": 1,
+      "unchanged": 0,
+      "waiting": 0,
+      "totals": [
+        {
+          "field": "total",
+          "before": "0",
+          "after": "1",
+          "summary": "0 → 1 (+1)",
+          "changed": true,
+          "direction": "worse"
+        }
+      ],
+      "changes": [
+        {
+          "kind": "added",
+          "field": "byRule",
+          "key": "eslint/no-eval",
+          "after": "1",
+          "summary": "added: 1"
+        },
+        {
+          "kind": "added",
+          "field": "results",
+          "key": "eslint/no-eval/src/app.js/e2c301dee9f377eb09cd891261d371a7546f724e7563c43c39ebe39bae209e3f",
+          "after": "level error, line 3, message eval is harmful, path src/app.js, rule no-eval, tool eslint",
+          "summary": "added: level error"
+        },
+        {
+          "kind": "changed",
+          "field": "total",
+          "key": "",
+          "before": "0",
+          "after": "1",
+          "summary": "0 → 1 (+1)"
+        }
+      ],
+      "truncated": {},
+      "notes": []
+    },
+    {
+      "project": "main",
+      "name": "size",
+      "type": "diffra/size@1",
+      "state": "compared",
+      "dimensions": {},
+      "rules": "limit",
+      "added": 0,
+      "removed": 0,
+      "changed": 2,
+      "unchanged": 0,
+      "waiting": 0,
+      "totals": [
+        {
+          "field": "total",
+          "before": "10000",
+          "after": "12500",
+          "summary": "9.77 KiB → 12.2 KiB (+25%)",
+          "changed": true,
+          "relative": 25,
+          "direction": "worse"
+        }
+      ],
+      "changes": [
+        {
+          "kind": "changed",
+          "field": "files",
+          "key": "out/app.js",
+          "before": "10000",
+          "after": "12500",
+          "summary": "9.77 KiB → 12.2 KiB (+25%)",
+          "relative": 25
+        },
+        {
+          "kind": "changed",
+          "field": "total",
+          "key": "",
+          "before": "10000",
+          "after": "12500",
+          "summary": "9.77 KiB → 12.2 KiB (+25%)",
+          "relative": 25
+        }
+      ],
+      "truncated": {},
+      "notes": []
+    },
+    {
+      "project": "main",
+      "name": "startup",
+      "type": "duration",
+      "state": "compared",
+      "dimensions": {
+        "os": "linux"
+      },
+      "added": 0,
+      "removed": 0,
+      "changed": 1,
+      "unchanged": 0,
+      "waiting": 0,
+      "totals": [
+        {
+          "field": "value",
+          "before": "120000000",
+          "after": "131000000",
+          "summary": "120 ms → 131 ms (+9.17%)",
+          "changed": true,
+          "relative": 9.166667,
+          "direction": "none"
+        }
+      ],
+      "changes": [
+        {
+          "kind": "changed",
+          "field": "value",
+          "key": "",
+          "before": "120000000",
+          "after": "131000000",
+          "summary": "120 ms → 131 ms (+9.17%)",
+          "relative": 9.166667
+        }
+      ],
+      "truncated": {},
+      "notes": []
+    },
+    {
+      "project": "main",
+      "name": "startup",
+      "type": "duration",
+      "state": "compared",
+      "dimensions": {
+        "os": "windows"
+      },
+      "added": 0,
+      "removed": 0,
+      "changed": 1,
+      "unchanged": 0,
+      "waiting": 0,
+      "totals": [
+        {
+          "field": "value",
+          "before": "120000000",
+          "after": "131000000",
+          "summary": "120 ms → 131 ms (+9.17%)",
+          "changed": true,
+          "relative": 9.166667,
+          "direction": "none"
+        }
+      ],
+      "changes": [
+        {
+          "kind": "changed",
+          "field": "value",
+          "key": "",
+          "before": "120000000",
+          "after": "131000000",
+          "summary": "120 ms → 131 ms (+9.17%)",
+          "relative": 9.166667
+        }
+      ],
+      "truncated": {},
+      "notes": []
+    }
+  ],
+  "attention": "act",
+  "compared": 5
+}

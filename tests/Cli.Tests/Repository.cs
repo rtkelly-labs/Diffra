@@ -100,5 +100,5 @@ public sealed class Repository : IDisposable
     private const string Configuration = "Release";
 #endif
 
-    private static string Program => Path.Combine(TemporaryFolder.Repository(), "src", "Cli", "bin", Configuration, "net10.0", "Diffra.Cli.dll");
+    internal static string Program => Path.Combine(TemporaryFolder.Repository(), "src", "Cli", "bin", Configuration, "net10.0", "Diffra.Cli.dll");
 }

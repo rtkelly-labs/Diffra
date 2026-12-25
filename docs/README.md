@@ -28,6 +28,7 @@ differential testing. The [repository README](../README.md) has a runnable local
 | [Publication](publication.md) | The route into `docs.ryankelly.dev` and its build dependencies |
 | [Artifact delivery and CI](artifact-delivery-and-ci.md) | Private and large artifact retrieval, local hosting, CLI packages, and release flow |
 | [Parquet.SourceGenerator adopter](adopters/parquet-source-generator.md) | An earlier integration plan; the repository is now second in the rollout |
+| [Compatibility](compatibility.md) | What stays the same in every 1.x, and what does not |
 | [Glossary](glossary.md) | The words Diffra's documents, settings and output use |
 | [Decision records](adr/) | The design Diffra is moving to, and how far the code is from it |
 
@@ -37,10 +38,9 @@ this directory describe the repository as it stands and the work still planned.
 
 ## Feature status
 
-Each capability is in one of three states. **CLI** means a `diffra` command runs it. **Library**
-means `Diffra.Protocol` implements it and the check suite exercises it, but no command or script
-calls it yet; an adopter would call the .NET API directly. **Planned** means it is designed but not
-built.
+Most capabilities are in one of three states. **CLI** means a `diffra` command runs it. **Library**
+means the code and its tests exist, but no command or script calls it. **Planned** means it is
+designed but not built. Anything else is said in words.
 
 | Capability | State | Source | Decision |
 | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ built.
 | Server for many repositories, and pages | Built and tested in Cloudflare's local runtime; not deployed | [`docs/server.md`](server.md), [`docs/web.md`](web.md), `server/`, `web/` | [0013](adr/0013-an-optional-server-and-pages.md) (proposed) |
 | Earlier project file, typed metrics and collection root | Project file superseded by the root file; collection root kept, with no replacement yet | `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json`, `examples/project-file/` | [0002](adr/0002-project-file-and-datasets.md) |
 | `baseline verify`, `baseline update`, promotion commands | Not planned: approval and promotion are not part of the open tool | | [0005](adr/0005-surface-do-not-enforce.md) |
-| Cross-version migrations | Not planned during alpha: unreadable records are skipped and counted | | [0004](adr/0004-records-integrity-and-storage.md) |
+| Reading what an earlier version wrote | From 1.0; a record in an unknown form is skipped and counted | [`docs/compatibility.md`](compatibility.md) | [0014](adr/0014-what-1-0-promises.md) (proposed) |
 | Parquet.SourceGenerator integration | Planned | | [adopter plan](adopters/parquet-source-generator.md) |
 | Event and OpenTelemetry output | CLI, on request, as files | [`docs/outputs.md`](outputs.md) | [0008](adr/0008-optional-events-and-telemetry.md) |
 

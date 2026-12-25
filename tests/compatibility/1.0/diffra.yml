@@ -1,0 +1,28 @@
+schema: https://diffra.net/schemas/root-file-v1.schema.json
+
+settings:
+  history: { commits: 20 }
+
+dimensions:
+  os: { values: [linux, windows] }
+
+datasets:
+  tests:
+    type: diffra/test-results@1
+    from: { junit: "out/junit.xml" }
+  lint:
+    type: diffra/findings@1
+    from: { sarif: "out/*.sarif" }
+  size:
+    type: diffra/size@1
+    from: { files: "out/app.js" }
+    rules:
+      limit: { fields: { files: { versus: { warn: { increase: { above: 1KiB } } } } } }
+  startup:
+    type: duration
+    stratify: [os]
+    from: { value: given }
+
+projects:
+  main:
+    datasets: { tests: recommended, lint: recommended, size: limit, startup: null }

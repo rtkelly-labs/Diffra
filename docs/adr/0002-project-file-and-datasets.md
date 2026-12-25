@@ -59,9 +59,8 @@ emitter's error never reached the pull request.
 
 ## Direction
 
-- Thresholds judged in natural units, such as bytes and durations, are a direction only and are
-  not built. The root file schema already accepts thresholds written with a unit, such as
-  `10KiB` or `2ms`, but nothing judges them in those units yet.
+- Thresholds are judged in natural units, such as `10KiB` or `2ms`. This was a direction when the record was
+  accepted, and is now built.
 
 ## Not yet decided
 

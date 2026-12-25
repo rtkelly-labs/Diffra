@@ -49,7 +49,7 @@ body:
     attributes:
       label: Environment & Versions
       description: .NET SDK version (`dotnet --version`), OS version, and Diffra version (the release archive version, or the version shown by `dotnet tool list` for an installed tool)
-      placeholder: .NET 10.0.100, Diffra 0.0.1-alpha.1
+      placeholder: .NET 10.0.100, Diffra 1.0.0-rc.1
     validations:
       required: false
   - type: textarea

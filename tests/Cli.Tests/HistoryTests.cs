@@ -20,6 +20,7 @@ public static class HistoryTests
             .Test("pruning keeps the newest and rebuilding restores the index", PruneAndRebuild)
             .Test("two jobs that push at once both keep their record", Collide)
             .Test("the comparison point follows ancestry", Points)
+            .Test("five ways of branching each compare with the right commit", Branching)
             .Test("a shallow clone is noticed", Shallow);
     }
 
@@ -153,6 +154,65 @@ public static class HistoryTests
         var head = graph.Resolve("HEAD")!;
         Check.True(graph.Find(head, null, 10).Shallow, "the window goes past the end of the clone");
         Check.True(!new CommitGraph(repository.Git).Find(head, null, 10).Shallow, "a whole clone is not shallow");
+    }
+
+    // The shapes of docs/adr/0003-comparison-history-and-noise.md, decision 8.
+    private static void Branching()
+    {
+        using var repository = new Repository();
+        var git = repository.Git;
+        var graph = new CommitGraph(git);
+        void On(string branch, string? from = null) => git.Text(from is null ? ["checkout", "--quiet", branch] : ["checkout", "--quiet", "-B", branch, from]);
+        string Merge(string branch)
+        {
+            git.Text("merge", "--quiet", "--no-ff", "--no-edit", branch);
+            return repository.Head;
+        }
+
+        // Trunk with squash merges: the change's own commits never reach main.
+        var one = repository.Commit("one");
+        On("squashed", one);
+        repository.Write("a.txt", "a");
+        var change = repository.Commit("change");
+        On("main");
+        git.Text("merge", "--quiet", "--squash", "squashed");
+        var squash = repository.Commit("squash");
+        Check.Equal("MergeBase " + one, Point(graph.Find(change, "main", 10)));
+        Check.Equal("Parent " + one, Point(graph.Find(squash, null, 10)));
+
+        // Trunk with merge commits: a merge is compared with the main it went into, not with the branch.
+        On("merged", squash);
+        repository.Commit("first");
+        var second = repository.Commit("second");
+        On("main");
+        var merge = Merge("merged");
+        Check.Equal("Parent " + squash, Point(graph.Find(merge, null, 10)));
+        Check.True(!graph.Find(merge, null, 10).Window.Contains(second), "the branch's own commits are not in the window");
+
+        // Stacked pull requests: each is compared with the one below it, which is its target.
+        On("lower", merge);
+        var lower = repository.Commit("lower");
+        On("upper", lower);
+        var upper = repository.Commit("upper");
+        Check.Equal("MergeBase " + lower, Point(graph.Find(upper, "lower", 10)));
+        Check.Equal("MergeBase " + merge, Point(graph.Find(lower, "main", 10)));
+
+        // Release branches: a fix is compared with the release and not with main, which has moved on.
+        On("release", squash);
+        var released = repository.Commit("released");
+        On("fix", released);
+        var fix = repository.Commit("fix");
+        Check.Equal("MergeBase " + released, Point(graph.Find(fix, "release", 10)));
+
+        // A merge queue: the second in the queue is tested on top of the first.
+        On("queue-1", merge);
+        var queued = Merge("lower");
+        On("other", merge);
+        repository.Commit("other");
+        On("queue-2", queued);
+        var next = Merge("other");
+        Check.Equal("Target " + merge, Point(graph.Find(queued, "main", 10)));
+        Check.Equal("Target " + queued, Point(graph.Find(next, "queue-1", 10)));
     }
 
     private static string Point(WantedPoint point) => $"{point.Kind} {(point.Window.Count == 0 ? "none" : point.Window[0])}";

@@ -370,17 +370,11 @@ was left out on purpose and counts as collected. When the findings fail the step
 other finding counts towards `fail-on` yet; see "Not yet decided" below. Any other value of the
 setting is an error, so a misspelling never turns enforcement off.
 
-Decided and not built yet:
-
-- Datasets produced by another workflow file. Each workflow file has its own collecting job; the
-  root file will say which workflow file is responsible for which datasets, and a collecting job
-  will not report a dataset another workflow file is responsible for as not collected. Until the
-  root file can say so, a collecting job reports a required dataset produced elsewhere as not
-  collected.
+A dataset that another workflow file produces names it with `workflow` in the root file, and is not reported as
+missing here.
 
 Not yet decided:
 
-- The format of the partial record, and how it travels and is written to history.
 - Whether a conflict, a status conflict, a dataset given two ways, an entry for another commit or
   a rejected entry for an optional dataset counts towards `fail-on`. Until it is decided, none of
   them does.

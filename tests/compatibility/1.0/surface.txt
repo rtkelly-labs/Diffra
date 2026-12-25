@@ -1,0 +1,347 @@
+action input check
+action input command
+action input comment
+action input datasets
+action input fail-on
+action input history
+action input project
+action input root-file
+action input send
+action input timing
+action input token
+action input version
+action output attention
+action output findings
+action output result
+ci host appveyor
+ci host azure-devops
+ci host bitbucket
+ci host bitrise
+ci host buildkite
+ci host circleci
+ci host cirrus
+ci host codebuild
+ci host codefresh
+ci host drone
+ci host gitea
+ci host github
+ci host gitlab
+ci host gocd
+ci host harness
+ci host jenkins
+ci host semaphore
+ci host teamcity
+ci host travis
+ci host woodpecker
+code host azure-devops
+code host bitbucket
+code host gitea
+code host github
+code host gitlab
+converter diffra/arch-graph@1 depcruise
+converter diffra/arch-graph@1 dotnet-projects
+converter diffra/arch-graph@1 go-list
+converter diffra/arch-graph@1 jgf-arch
+converter diffra/arch-graph@1 scip
+converter diffra/ci-timing@1 ci-run
+converter diffra/contract@1 codeowners
+converter diffra/contract@1 dotenv
+converter diffra/contract@1 github-workflows
+converter diffra/contract@1 graphql
+converter diffra/contract@1 json-schema
+converter diffra/contract@1 kubernetes
+converter diffra/contract@1 openapi
+converter diffra/contract@1 protobuf
+converter diffra/contract@1 public-api
+converter diffra/contract@1 sql-schema
+converter diffra/contract@1 terraform-plan
+converter diffra/coverage@1 clover
+converter diffra/coverage@1 cobertura
+converter diffra/coverage@1 coveragepy
+converter diffra/coverage@1 go-cover
+converter diffra/coverage@1 istanbul
+converter diffra/coverage@1 jacoco
+converter diffra/coverage@1 lcov
+converter diffra/coverage@1 opencover
+converter diffra/files@1 files
+converter diffra/findings@1 cargo
+converter diffra/findings@1 checkstyle
+converter diffra/findings@1 codeclimate
+converter diffra/findings@1 eslint
+converter diffra/findings@1 gcc
+converter diffra/findings@1 msbuild
+converter diffra/findings@1 mypy
+converter diffra/findings@1 npm-audit
+converter diffra/findings@1 osv
+converter diffra/findings@1 pylint
+converter diffra/findings@1 ruff
+converter diffra/findings@1 sarif
+converter diffra/findings@1 shellcheck
+converter diffra/findings@1 stryker
+converter diffra/findings@1 trivy
+converter diffra/findings@1 typescript
+converter diffra/flamegraph@1 collapsed
+converter diffra/flamegraph@1 cpuprofile
+converter diffra/flamegraph@1 pprof
+converter diffra/flamegraph@1 speedscope
+converter diffra/inventory@1 cargo-lock
+converter diffra/inventory@1 composer-lock
+converter diffra/inventory@1 cyclonedx
+converter diffra/inventory@1 gemfile-lock
+converter diffra/inventory@1 go-mod
+converter diffra/inventory@1 licences
+converter diffra/inventory@1 npm-lock
+converter diffra/inventory@1 nuget-lock
+converter diffra/inventory@1 pip-requirements
+converter diffra/inventory@1 pnpm-lock
+converter diffra/inventory@1 poetry-lock
+converter diffra/inventory@1 spdx
+converter diffra/inventory@1 uv-lock
+converter diffra/inventory@1 yarn-lock
+converter diffra/size@1 archive
+converter diffra/size@1 files
+converter diffra/table@1 benchmarkdotnet
+converter diffra/table@1 criterion
+converter diffra/table@1 csv
+converter diffra/table@1 go-bench
+converter diffra/table@1 google-benchmark
+converter diffra/table@1 hyperfine
+converter diffra/table@1 jmh
+converter diffra/table@1 json-table
+converter diffra/table@1 k6
+converter diffra/table@1 lighthouse
+converter diffra/table@1 lines
+converter diffra/table@1 openmetrics
+converter diffra/table@1 parquet
+converter diffra/table@1 pytest-benchmark
+converter diffra/table@1 vitest-bench
+converter diffra/test-results@1 ctrf
+converter diffra/test-results@1 go-test
+converter diffra/test-results@1 jest
+converter diffra/test-results@1 junit
+converter diffra/test-results@1 nunit
+converter diffra/test-results@1 playwright
+converter diffra/test-results@1 tap
+converter diffra/test-results@1 trx
+converter diffra/test-results@1 xunit
+diffra arch
+diffra bundle
+diffra check
+diffra check --json
+diffra check --root-file
+diffra collect
+diffra collect --commit
+diffra collect --payload
+diffra collect --producer-id
+diffra collect --producer-version
+diffra collect --subject-id
+diffra collect --type-id
+diffra collect --type-version
+diffra collect -o
+diffra compare
+diffra compare --base
+diffra compare --branch
+diffra compare --commit
+diffra compare --download
+diffra compare --entries
+diffra compare --fail-on
+diffra compare --history-branch
+diffra compare --history-dir
+diffra compare --json
+diffra compare --link
+diffra compare --root-file
+diffra compare --run-dir
+diffra compare --store
+diffra compare --target
+diffra compare --with
+diffra compare --workflow
+diffra compare -o
+diffra convert
+diffra convert --option
+diffra convert --type
+diffra convert -o
+diffra converters
+diffra converters --json
+diffra converters --type
+diffra diff
+diffra diff --baseline-evidence
+diffra diff --baseline-ref
+diffra diff --evidence
+diffra diff -o
+diffra eval
+diffra eval --delta
+diffra eval --rules
+diffra eval -o
+diffra history
+diffra history --history-branch
+diffra history --history-dir
+diffra history --json
+diffra history --keep
+diffra history --limit
+diffra init
+diffra init --force
+diffra init --project
+diffra init -o
+diffra mcp
+diffra merge
+diffra merge --commit
+diffra merge --entries
+diffra merge --fail-on
+diffra merge --json
+diffra merge --root-file
+diffra merge --run-dir
+diffra merge --workflow
+diffra merge -o
+diffra present
+diffra record
+diffra record --attempt
+diffra record --commit
+diffra record --dimension
+diffra record --failed
+diffra record --from
+diffra record --job
+diffra record --json
+diffra record --key
+diffra record --name
+diffra record --project
+diffra record --reason
+diffra record --replace
+diffra record --root-file
+diffra record --run-dir
+diffra record --skipped
+diffra record --unit
+diffra record --value
+diffra report
+diffra report --assessment
+diffra report --baseline-ref
+diffra report --format
+diffra report -o
+diffra schema
+diffra schema -o
+diffra show
+diffra show --always
+diffra show --download
+diffra show --format
+diffra show --formats
+diffra show --link
+diffra show --root-file
+diffra show --waiting
+diffra show -o
+diffra trend
+diffra trend --commits
+diffra trend --field
+diffra trend --format
+diffra trend --from
+diffra trend --history-branch
+diffra trend --history-dir
+diffra trend --key
+diffra trend --part
+diffra trend --project
+diffra trend --root-file
+diffra-connect check
+diffra-connect check --code-host
+diffra-connect check --fail-on
+diffra-connect check --host
+diffra-connect check --link
+diffra-connect comment
+diffra-connect comment --code-host
+diffra-connect comment --download
+diffra-connect comment --host
+diffra-connect comment --link
+diffra-connect comment --root-file
+diffra-connect comment --waiting
+diffra-connect env
+diffra-connect env --format
+diffra-connect env --host
+diffra-connect fetch
+diffra-connect fetch --history-branch
+diffra-connect fetch --host
+diffra-connect fetch --remote
+diffra-connect fetch --root-file
+diffra-connect hosts
+diffra-connect publish
+diffra-connect publish --any-branch
+diffra-connect publish --history-branch
+diffra-connect publish --host
+diffra-connect publish --remote
+diffra-connect publish --root-file
+diffra-connect run-file
+diffra-connect run-file --host
+diffra-connect run-file -o
+diffra-connect send
+diffra-connect send --any-branch
+diffra-connect send --host
+diffra-connect send --link
+diffra-connect send --run-file
+diffra-connect send --strict
+diffra-connect send --to
+diffra-connect send --when
+diffra-connect sinks
+format agent
+format badge
+format cloudevent
+format codequality
+format comment
+format html
+format json
+format junit
+format openmetrics
+format otlp
+format sarif
+format shields
+format summary
+format text
+mcp tool changes
+mcp tool check_root_file
+mcp tool compare
+mcp tool convert
+mcp tool converters
+mcp tool findings
+mcp tool history
+mcp tool record
+mcp tool show
+mcp tool trend
+sink alertmanager
+sink asana
+sink azure-blob
+sink cloudevents
+sink code-scanning
+sink datadog
+sink diffra-server
+sink discord
+sink elasticsearch
+sink email
+sink eventbridge
+sink gcs
+sink gist-badge
+sink github-issues
+sink gitlab-issues
+sink google-chat
+sink grafana
+sink incident-io
+sink influxdb
+sink jira
+sink linear
+sink loki
+sink matrix
+sink mattermost
+sink new-relic
+sink ntfy
+sink opsgenie
+sink otlp
+sink otlp-traces
+sink pagerduty
+sink pubsub
+sink pushgateway
+sink repository-dispatch
+sink rocket-chat
+sink s3
+sink slack
+sink sns
+sink splunk
+sink teams
+sink telegram
+sink webex
+sink webhook
+sink youtrack
+sink zulip

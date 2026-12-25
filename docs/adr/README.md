@@ -3,7 +3,8 @@
 These records describe the design Diffra is moving to. They were written afresh on
 2026-11-11 and replace the earlier records 0001 to 0010, which git history keeps. A
 record says what is decided, what is still open, and how far the current code is from
-the decision. Most decisions are not built yet; the [feature status](../README.md#feature-status)
+the decision. A record marked proposed is not yet accepted by the owner; its code is built so that it can be
+judged. Number 0010 belongs to an open pull request. The [feature status](../README.md#feature-status)
 table says what exists today.
 
 | Record | Subject |
@@ -20,6 +21,7 @@ table says what exists today.
 | [0011](0011-inventories-and-contracts.md) | Inventories and contracts as dataset types (proposed) |
 | [0012](0012-one-companion-for-every-host.md) | One companion program for every host (proposed) |
 | [0013](0013-an-optional-server-and-pages.md) | An optional server and its pages (proposed) |
+| [0014](0014-what-1-0-promises.md) | What 1.0 promises (proposed) |
 
 The terms used here (dataset, project, record, bundle, history, comparison, rule, finding,
 attention level) are defined in the [glossary](../glossary.md).

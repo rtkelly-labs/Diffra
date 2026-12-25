@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.0.0-rc.1 - Unreleased
+
+The first version that does what the [vision](docs/vision.md) describes: record what CI measures, compare a change
+with the commit it started from, and say what matters. The commands of the alpha still work.
+
+### Added
+
+- **`diffra.yml`**, one root file with datasets, rule sets and projects. `diffra init` writes a first one, and
+  `diffra check` says whether it fits together.
+- **Converters** for test results, findings, coverage, tables, sizes, files, CI timing, flame graphs, module graphs,
+  package inventories and contracts such as OpenAPI and SQL. `diffra converters` lists them. Parquet is a separate
+  program.
+- **`diffra compare`**: rules by threshold, percentage and transition, noise judged against history, and a statement
+  of what it was compared with, or that it could not be.
+- **History** on the branch `diffra-history` or in a folder, with `diffra history` and `diffra trend`.
+- **Outputs**: pull request comment, summary, web page, agent text, SARIF, JUnit, Code Quality, OpenMetrics,
+  CloudEvents, OTLP and badges.
+- **A GitHub Action**, and `diffra-connect`, the companion for other CI hosts, code hosts and services.
+- **`diffra mcp`** for agents, a schema and a VS Code extension for editors, a container image and commit hooks.
+- **A server** for Cloudflare Workers, and pages in Blazor WebAssembly that also work on a file without uploading it.
+
+### Changed
+
+- `diffra record` reads files through the converter the root file names, and names every missing setting at once.
+- `diffra merge` no longer reports a dataset that belongs to another workflow file.
+
+### Not yet tried for real
+
+CI hosts other than GitHub, the sinks and the server have been tested against stand-ins, not against the services
+themselves. [Feature status](docs/README.md#feature-status) has the details.
+
 ## 0.0.1-alpha.1 - 2026-11-10
 
 Diffra 0.0.1-alpha.1 is an initial unstable alpha release. The protocol contracts, schemas, document shapes, and CLI flags may change in any 0.0.x release.

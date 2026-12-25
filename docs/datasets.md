@@ -31,9 +31,8 @@ These points are decided in the decision records:
   Size data stays a separate dataset type (0002 decision 11).
 - `diffra/flamegraph@1` reads collapsed (folded) stacks as text. It is stored as a keyed table
   from stack to sample count, and compared per stack and per frame (0002 decision 14).
-- Judging thresholds in natural units, such as bytes and durations, is a direction only and is not
-  built. The root file schema already accepts thresholds written with a unit, such as `10KiB` or
-  `2ms`, but nothing judges them in those units yet (0002, "Direction").
+- Thresholds are written and judged in natural units, such as `10KiB` or `2ms`
+  ([Rules](rules.md); 0002, "Direction").
 - Any artifact a CI job produces is in scope, including binary files
   ([0001](adr/0001-mission-and-scope.md) decision 4). Binary files are stored once per hash, with
   an index from hash to the run and artifact that hold them. A record refers to a file by hash,
@@ -783,8 +782,8 @@ also benchmarked in this repository on real input (see the [plan](../PLAN.md), s
   ([Recording a run](record.md#the-command-proposed)).
 - Whether the merge takes the union of keys from several jobs for keyed types, so that a dataset
   can be split across jobs without a dimension.
-- Which job records CI timing, given that the collecting job is still running when it reads the
-  run, and whether the collecting job's own time is measured.
+- Whether the collecting job's own time is measured. It records the run's times while it is still running, so its
+  own are left out.
 - Which published JUnit schemas the `junit` converter is tested against, and whether the TRX
   schema may be used in tests.
 - Whether a duration column in a table may declare a unit, such as `ms`, rather than always

@@ -19,7 +19,8 @@ one workflow writes it, so a commit has one record for each workflow that measur
 | `entries` | The merged [entries](record.md), exactly as the jobs recorded them |
 
 The schema's name is the format version. A record in a form this version does not know is skipped and
-counted, and the output says how many were. There are no migrations before 1.0.
+counted, and the output says how many were. From 1.0, every
+version reads the forms earlier ones wrote ([Compatibility](compatibility.md)).
 
 A record holds measured values and never verdicts. Changing a rule and evaluating again gives the new
 answer from the old records.

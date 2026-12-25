@@ -206,7 +206,18 @@ current `dotnet test` output).
 | Converter | Format | Versions |
 | --- | --- | --- |
 | `junit` | JUnit XML as written by Surefire, pytest, Vitest and most other runners | The common `testsuites`/`testsuite`/`testcase` shape; `time` in seconds |
-| `trx` | Visual Studio test results | The namespace that `dotnet test` writes (the 2010 namespace, to confirm) |
+| `trx` | Visual Studio test results | The 2010 namespace that `dotnet test` writes |
+| `nunit` | NUnit 3 result XML | |
+| `xunit` | xUnit.net XML | v2 and v3 |
+| `ctrf` | Common Test Report Format JSON | |
+| `tap` | Test Anything Protocol, with nested subtests | 12 to 14 |
+| `go-test` | `go test -json` | |
+| `jest` | `jest --json` and `vitest --reporter=json` | |
+| `playwright` | Playwright's JSON reporter | |
+
+Every one of them accepts the option `flaky`. With `error`, the default, a test that failed and then
+passed is an error; with `success` it passed. A Go package that failed to build, a Jest file that did
+not run and a test that never finished are recorded as errors, so a crash is not read as fewer tests.
 
 ### Default fields
 
@@ -262,7 +273,18 @@ Findings that share a key, such as the same message twice in one file, are kept 
 
 | Converter | Format | Versions |
 | --- | --- | --- |
+| `checkstyle` | Checkstyle XML | |
+| `eslint` | ESLint and Oxlint JSON | |
+| `codeclimate` | Code Climate and GitLab Code Quality JSON | |
+| `mypy`, `pylint`, `ruff`, `shellcheck` | Each tool's own JSON | |
+| `cargo` | rustc and Clippy, from `cargo --message-format=json` | |
+| `typescript`, `msbuild`, `gcc` | The compiler's text output, plain or coloured | |
+| `trivy`, `osv`, `npm-audit` | Each scanner's own JSON | npm 7 and later |
+| `stryker` | The mutation testing report JSON; mutants that survived or are not covered | |
 | `sarif` | SARIF, as CodeQL, Biome (from 2.4, to confirm) and Ruff (`--output-format sarif`; the first version is to confirm) write it | 2.1.0 |
+
+The option `tool` names the tool for a format that does not say which one wrote it. A message a
+compiler prints twice counts once. A matched secret is never recorded, only the rule that found it.
 
 ### Default fields
 
@@ -675,7 +697,9 @@ Safety limits follow the common rules (64 MiB per file, 256 MiB total, no symlin
 | --- | --- | --- | --- |
 | `junit` | `diffra/test-results@1` | JUnit XML | Core |
 | `trx` | `diffra/test-results@1` | TRX | Core |
+| `nunit`, `xunit`, `ctrf`, `tap`, `go-test`, `jest`, `playwright` | `diffra/test-results@1` | Each runner's own | Core |
 | `sarif` | `diffra/findings@1` | SARIF 2.1.0 | Core |
+| `checkstyle`, `eslint`, `codeclimate`, `mypy`, `pylint`, `ruff`, `shellcheck`, `cargo`, `typescript`, `msbuild`, `gcc`, `trivy`, `osv`, `npm-audit`, `stryker` | `diffra/findings@1` | Each tool's own | Core |
 | `cobertura` | `diffra/coverage@1` | Cobertura XML | Core |
 | `opencover` | `diffra/coverage@1` | OpenCover XML | Core |
 | `benchmarkdotnet` | `diffra/table@1` | BenchmarkDotNet JSON | Core |
@@ -708,9 +732,6 @@ also benchmarked in this repository on real input (see the [plan](../PLAN.md), s
   not installed.
 - Which job records CI timing, given that the collecting job is still running when it reads the
   run, and whether the collecting job's own time is measured.
-- Formats for the rollout's tools that have no route here yet: mypy writes JSON and JUnit XML but
-  no SARIF, so its findings need a converter for its JSON or another route; Biome writes SARIF only
-  from 2.4 (to confirm); and Vitest's benchmark output has no table converter.
 - Whether to read the Prometheus text format as well as OpenMetrics, and whether `size` reads the
   members of archives such as packages.
 - Which published JUnit schemas the `junit` converter is tested against, and whether the TRX
@@ -719,7 +740,5 @@ also benchmarked in this repository on real input (see the [plan](../PLAN.md), s
   holding nanoseconds; the root file schema gives `duration` no unit today.
 - Whether the CI timing shape meets decision 6's "per job and for the longest path": it records
   no wait per job, and only execution time along the path.
-- Whether a flaky test that failed and then passed within one entry is stored as `error`, as
-  proposed, or as `success` with its failures noted.
 - How a BenchmarkDotNet file that runs one benchmark under several jobs is recorded; until it is
   settled, the duplicate-case rule rejects it.

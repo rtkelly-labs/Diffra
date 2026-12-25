@@ -80,7 +80,7 @@ selects is declared. It accepts a small part of YAML: one document, no anchors, 
 keys.
 
 `src/Cli/RecordCommand.cs` is `diffra record` (decision 8), specified in [Recording a run](../record.md). It saves
-every problem as a rejected entry. `src/Converters/` has one registry of types and formats, and converters for sizes, findings and module graphs. [Dataset types and
+every problem as a rejected entry. `src/Converters/` has converters for test results, findings, sizes and module graphs. [Dataset types and
 converters](../datasets.md) lists them. The other types have none yet.
 
 `schemas/project-v1.schema.json`, `schemas/collection-v1.schema.json` and `examples/project-file/` describe the

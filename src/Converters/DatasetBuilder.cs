@@ -126,7 +126,7 @@ public sealed class DatasetBuilder(int? maximumKeys, int? maximumTextLength)
     }
 
     private List<(string Name, object Value)> Parts(IEnumerable<(string Name, object? Value)> parts) =>
-        [.. parts.Where(part => part.Value is not null).Select(part => (part.Name, Part(part.Value!)))];
+        [.. parts.Where(part => part.Value is not null).OrderBy(part => part.Name, StringComparer.Ordinal).Select(part => (part.Name, Part(part.Value!)))];
 
     private string Text(string text) => Cut(text, textBudget);
 
